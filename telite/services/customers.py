@@ -6,8 +6,31 @@ from .. import audit
 from ..context import actor
 from ..errors import DomainError
 from ..extensions import db
-from ..models import Asset, Collection, Contact, Contract, Customer, Job, Lead, Order, Visit, Warranty
-from ..util import add, choice, clean, clean_email, clean_phone, get, like, norm_phone, norm_serial, rows, scalar
+from ..models import (
+    Asset,
+    Collection,
+    Contact,
+    Contract,
+    Customer,
+    Job,
+    Lead,
+    Order,
+    Visit,
+    Warranty,
+)
+from ..util import (
+    add,
+    choice,
+    clean,
+    clean_email,
+    clean_phone,
+    get,
+    like,
+    norm_phone,
+    norm_serial,
+    rows,
+    scalar,
+)
 
 CATEGORIES = ("laptop", "desktop", "printer", "monitor", "peripheral", "other")
 

@@ -58,6 +58,7 @@ SERIAL_STATUS = ("in_stock", "reserved", "issued", "sold", "damaged", "in_transi
 @one(item=("Item", "item_id"), branch=("Branch", "branch_id"))
 class SerialUnit(TenantOwned, db.Model):
     __tablename__ = "serial_units"
+    list_with = ("branch",)
     item_id = col(Big)
     serial = col(String(120))
     serial_norm = col(String(120))
@@ -114,6 +115,7 @@ class Supplier(TenantOwned, db.Model):
 @many(lines=("PurchaseLine", "order_id", "PurchaseLine.id"))
 class PurchaseOrder(TenantOwned, db.Model):
     __tablename__ = "purchase_orders"
+    list_with = ("supplier", "branch")
     number = col(String(40))
     branch_id = col(Big)
     supplier_id = col(Big, null=True)
@@ -146,6 +148,7 @@ class PurchaseLine(TenantOwned, db.Model):
 @one(supplier=("Supplier", "supplier_id"), branch=("Branch", "branch_id"), member=("Membership", "created_by"))
 class GoodsReceipt(TenantOwned, db.Model):
     __tablename__ = "goods_receipts"
+    list_with = ("supplier", "branch")
     number = col(String(40))
     branch_id = col(Big)
     supplier_id = col(Big, null=True)
@@ -163,6 +166,7 @@ class GoodsReceipt(TenantOwned, db.Model):
 @many(lines=("StockTransferLine", "transfer_id", "StockTransferLine.id"))
 class StockTransfer(TenantOwned, db.Model):
     __tablename__ = "stock_transfers"
+    list_with = ("source", "destination")
     number = col(String(40))
     from_branch_id = col(Big)
     to_branch_id = col(Big)
@@ -206,6 +210,7 @@ class StockTransferLine(TenantOwned, db.Model):
 @many(lines=("StocktakeLine", "stocktake_id", "StocktakeLine.id"))
 class Stocktake(TenantOwned, db.Model):
     __tablename__ = "stocktakes"
+    list_with = ("branch",)
     number = col(String(40))
     branch_id = col(Big)
     status = col(String(20), default="counting")
@@ -231,6 +236,7 @@ class StocktakeLine(TenantOwned, db.Model):
      branch=("Branch", "branch_id"))
 class VendorReturn(TenantOwned, db.Model):
     __tablename__ = "vendor_returns"
+    list_with = ("supplier", "item", "serial")
     number = col(String(40))
     branch_id = col(Big)
     supplier_id = col(Big)

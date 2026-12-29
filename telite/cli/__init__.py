@@ -96,7 +96,11 @@ def register_cli(app):
 
         with _owner_engine().begin() as conn:
             ensure_plans(conn)
-            seed(conn, tenants, users, jobs, password)
+            plan = conn.execute(text("SELECT id FROM plans WHERE code = 'multi'")).scalar_one()
+            operator = conn.execute(text("SELECT id FROM users WHERE is_operator ORDER BY id LIMIT 1")).scalar()
+        if operator is None:
+            sys.exit("Create an operator first.")
+        seed(operator, plan, tenants, users, jobs, password)
 
     @app.cli.command("legacy-import")
     @click.option("--source-url", envvar="LEGACY_DATABASE_URL", required=True, help="Read-only login to a restored copy of the old database.")

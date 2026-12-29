@@ -21,10 +21,10 @@ from ..models import (
     SerialUnit,
     StockBalance,
     StockMovement,
-    StockTransfer,
-    StockTransferLine,
     Stocktake,
     StocktakeLine,
+    StockTransfer,
+    StockTransferLine,
     Supplier,
     VendorReturn,
 )

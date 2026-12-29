@@ -9,7 +9,7 @@
 <div class="head"><div><h1>{{ job.number }} {{ ui.state(job) }} {{ ui.priority(job.priority) }}</h1><span class="muted">{{ job.asset.label }}, {{ job.customer.name }}</span></div>
 <div class="actions"><a class="btn btn-quiet" href="{{ url_for('service.printout', job_id=job.id, what='card') }}">Print job card</a>{% if closed and job.delivery %}<a class="btn btn-quiet" href="{{ url_for('service.printout', job_id=job.id, what='delivery') }}">Print handover</a>{% endif %}
 {% if money and money.due > 0 and may('collections.record', job.branch_ids) %}<a class="btn {{ 'btn-primary' if s in ('ready', 'delivered') else 'btn-quiet' }}" href="{{ url_for('finance.record', customer_id=job.customer_id, **{'for': 'job:%d' % job.id}) }}">{{ t('record_collection') }}</a>{% endif %}</div></div>
-<ol class="steps" aria-label="Progress">{% for key, label in flow %}<li class="{{ 'past' if loop.index0 < at else 'now' if loop.index0 == at }}"{% if loop.index0 == at %} aria-current="step"{% endif %}>{{ label }}</li>{% endfor %}</ol>
+<ol class="steps" aria-label="Progress" tabindex="0">{% for key, label in flow %}<li class="{{ 'past' if loop.index0 < at else 'now' if loop.index0 == at }}"{% if loop.index0 == at %} aria-current="step"{% endif %}>{{ label }}</li>{% endfor %}</ol>
 {% if estimate_link %}<div class="panel next"><h2>Estimate link for the customer</h2><p>Send this link yourself. It is shown only now and stops working when the estimate expires or changes.</p><p class="secret" id="est-link">{{ estimate_link }}</p><button type="button" class="btn btn-quiet" data-copy="est-link">Copy link</button></div>{% endif %}
 
 <div class="cols"><div>

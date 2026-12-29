@@ -2,7 +2,16 @@
 
 from datetime import timedelta
 
-from flask import Response, current_app, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Response,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from sqlalchemy import func, or_, select
 
 from .. import files, pdf
@@ -28,7 +37,17 @@ from ..models import (
 )
 from ..services import customers, finance, jobs, reports, stock, tenancy
 from ..settings_schema import CATEGORIES, checklist, module_on, value
-from ..util import get, like, norm_phone, norm_serial, paginate, parse_id, rows, today, utcnow
+from ..util import (
+    get,
+    like,
+    norm_phone,
+    norm_serial,
+    paginate,
+    parse_id,
+    rows,
+    today,
+    utcnow,
+)
 from .core import action, done, needs, page_arg, tenant_blueprint
 
 bp = tenant_blueprint("service")
@@ -73,9 +92,6 @@ def queue():
                 conds.append(Job.customer_id.in_(select(Customer.id).where(Customer.phone_norm.like(norm_phone(q) + "%"))))
         stmt = stmt.where(or_(*conds))
     order = (Job.delivered_at.desc(), Job.id.desc()) if state == "delivered" else (Job.id.desc(),) if state == "all" or q else (Job.promised_at.asc().nulls_last(), Job.id)
-    from sqlalchemy.orm import selectinload
-
-    stmt = stmt.options(selectinload(Job.customer), selectinload(Job.asset), selectinload(Job.technician), selectinload(Job.service_branch))
     page = paginate(stmt.order_by(*order), page_arg())
     money = finance.bulk_money([j.id for j in page.items if me.can("charges.view", j.branch_ids)]) if me.can("charges.view") else {}
     return render_template("service/queue.html", page=page, money=money, states=jobs.LABELS, views=saved_views("service.jobs"),

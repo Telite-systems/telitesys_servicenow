@@ -8,7 +8,16 @@ from .. import audit
 from ..context import actor
 from ..errors import Conflict, DomainError, NotFound
 from ..extensions import db
-from ..models import Asset, Branch, Contract, ContractAsset, Job, Membership, Visit, Warranty
+from ..models import (
+    Asset,
+    Branch,
+    Contract,
+    ContractAsset,
+    Job,
+    Membership,
+    Visit,
+    Warranty,
+)
 from ..util import (
     add,
     choice,

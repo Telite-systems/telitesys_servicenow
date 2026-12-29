@@ -9,7 +9,19 @@ from sqlalchemy import select, text, update
 
 from .context import acting_as
 from .extensions import apply_scope, db
-from .models import Contract, Estimate, FollowUp, Job, Lead, LoginAttempt, Order, Quote, Tenant, Visit, Warranty
+from .models import (
+    Contract,
+    Estimate,
+    FollowUp,
+    Job,
+    Lead,
+    LoginAttempt,
+    Order,
+    Quote,
+    Tenant,
+    Visit,
+    Warranty,
+)
 from .services import dataio, jobs, notify
 from .services.identity import system_actor
 from .settings_schema import module_on, value

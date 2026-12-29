@@ -9,7 +9,16 @@ from ..errors import Forbidden
 from ..models import Approval, CashSession, Collection, ExternalInvoice, Job, Order
 from ..services import approvals, customers, finance, jobs, tenancy
 from ..settings_schema import module_on, value
-from ..util import day_bounds, get, paginate, parse_date, parse_id, rows, today
+from ..util import (
+    day_bounds,
+    get,
+    paginate,
+    parse_date,
+    parse_id,
+    prefetch,
+    rows,
+    today,
+)
 from .core import action, done, needs, page_arg, tenant_blueprint
 from .service import pdf_response
 
@@ -47,6 +56,7 @@ def balances():
     from ..extensions import db
 
     found = db.session.execute(stmt.order_by(d.c.due.desc(), Job.id).limit(200)).all()
+    prefetch([r[0] for r in found])
     od, me = finance.dues("order"), actor()
     orders = []
     if me.can("sales.view"):
@@ -55,6 +65,7 @@ def balances():
         if scope is not None:
             ostmt = ostmt.where(Order.branch_id.in_(scope))
         orders = db.session.execute(ostmt.order_by(od.c.due.desc()).limit(200)).all()
+        prefetch([r[0] for r in orders])
     return render_template("finance/balances.html", found=found, orders=orders)
 
 

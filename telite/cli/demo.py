@@ -18,7 +18,21 @@ from werkzeug.security import generate_password_hash
 
 from ..context import acting_as
 from ..extensions import apply_scope, db
-from ..models import Asset, Branch, Collection, Customer, DeviceTransfer, FollowUp, Item, Lead, Membership, PartRequest, Quote, Tenant, User
+from ..models import (
+    Asset,
+    Branch,
+    Collection,
+    Customer,
+    DeviceTransfer,
+    FollowUp,
+    Item,
+    Lead,
+    Membership,
+    PartRequest,
+    Quote,
+    Tenant,
+    User,
+)
 from ..services import customers, extras, finance, identity, jobs, sales, stock, tenancy
 from ..util import rows, scalar, today, utcnow
 

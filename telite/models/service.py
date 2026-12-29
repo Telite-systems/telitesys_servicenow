@@ -76,6 +76,7 @@ JOB_STATES = ("received", "diagnosis", "awaiting_approval", "repair", "waiting_p
      original=("Job", "original_job_id"))
 class Job(TenantOwned, db.Model):
     __tablename__ = "jobs"
+    list_with = ("customer", "asset", "technician", "service_branch")
     number = col(String(40))
     customer_id = col(Big)
     contact_id = col(Big, null=True)
@@ -212,6 +213,7 @@ class EstimateDecision(TenantOwned, db.Model):
 @one(member=("Membership", "membership_id"))
 class WorkLog(TenantOwned, db.Model):
     __tablename__ = "work_logs"
+    list_with = ("member",)
     job_id = col(Big)
     membership_id = col(Big)
     note = col(Text, null=True)
@@ -247,6 +249,7 @@ PART_STATUS = ("requested", "approved", "reserved", "issued", "returned", "rejec
      requester=("Membership", "requested_by"))
 class PartRequest(TenantOwned, db.Model):
     __tablename__ = "part_requests"
+    list_with = ("job", "item", "branch")
     job_id = col(Big)
     branch_id = col(Big)
     item_id = col(Big, null=True)
@@ -269,6 +272,7 @@ class PartRequest(TenantOwned, db.Model):
 @one(job=("Job", "job_id"), source=("Branch", "from_branch_id"), destination=("Branch", "to_branch_id"))
 class DeviceTransfer(TenantOwned, db.Model):
     __tablename__ = "device_transfers"
+    list_with = ("job", "source", "destination")
     job_id = col(Big)
     from_branch_id = col(Big)
     to_branch_id = col(Big)
@@ -320,6 +324,7 @@ class Contract(TenantOwned, db.Model):
     """Annual maintenance contract."""
 
     __tablename__ = "contracts"
+    list_with = ("customer",)
     number = col(String(40))
     customer_id = col(Big)
     branch_id = col(Big)
@@ -350,6 +355,7 @@ class Visit(TenantOwned, db.Model):
     """Onsite, pickup, drop-off or contract visit."""
 
     __tablename__ = "visits"
+    list_with = ("customer", "branch", "assignee", "job")
     kind = col(String(20))
     customer_id = col(Big)
     branch_id = col(Big)

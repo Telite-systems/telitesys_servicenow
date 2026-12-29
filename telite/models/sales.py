@@ -13,6 +13,7 @@ LEAD_STATES = ("new", "contacted", "quoted", "negotiation", "won", "lost")
       quotes=("Quote", "lead_id", "Quote.version.desc()"))
 class Lead(TenantOwned, db.Model):
     __tablename__ = "leads"
+    list_with = ("owner",)
     number = col(String(40))
     branch_id = col(Big)
     name = col(String(160))
@@ -52,6 +53,7 @@ class LeadNote(TenantOwned, db.Model):
 @one(lead=("Lead", "lead_id"), owner=("Membership", "owner_id"))
 class FollowUp(TenantOwned, db.Model):
     __tablename__ = "follow_ups"
+    list_with = ("lead",)
     lead_id = col(Big)
     owner_id = col(Big, null=True)
     due_at = col(TS)
@@ -106,6 +108,7 @@ class QuoteLine(TenantOwned, db.Model):
 @many(lines=("OrderLine", "order_id", "OrderLine.id"))
 class Order(TenantOwned, db.Model):
     __tablename__ = "orders"
+    list_with = ("customer",)
     number = col(String(40))
     branch_id = col(Big)
     customer_id = col(Big)

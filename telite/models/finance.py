@@ -61,6 +61,7 @@ class Collection(TenantOwned, db.Model):
     """Money received, refunded or reversed. Only the verification columns may change."""
 
     __tablename__ = "collections"
+    list_with = ("customer", "branch")
     number = col(String(40))
     kind = col(String(20))
     amount = col(Money)
@@ -119,6 +120,7 @@ class Allocation(TenantOwned, db.Model):
 @one(branch=("Branch", "branch_id"), closer=("Membership", "closed_by"), reviewer=("Membership", "reviewed_by"))
 class CashSession(TenantOwned, db.Model):
     __tablename__ = "cash_sessions"
+    list_with = ("branch", "closer")
     branch_id = col(Big)
     business_date = col(Date)
     opened_at = col(TS, default=now)
@@ -160,6 +162,7 @@ class ExternalInvoice(TenantOwned, db.Model):
     """A reference to a tax invoice that lives in the company's billing app."""
 
     __tablename__ = "external_invoices"
+    list_with = ("customer",)
     app_name = col(String(80))
     number = col(String(80))
     invoice_date = col(Date)

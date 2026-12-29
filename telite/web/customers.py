@@ -1,4 +1,4 @@
-from flask import jsonify, render_template, request
+from flask import render_template, request
 from sqlalchemy import select
 
 from ..context import actor
@@ -32,13 +32,6 @@ def create():
     row = customers.create(request.form, branch_id)
     same = customers.duplicates(row.phone, exclude=row.id)
     return done("Customer added." + (f" Note: {same[0].name} has the same phone number." if same else ""), "customers.show", customer_id=row.id)
-
-
-@bp.get("/suggest")
-@needs("customers.view")
-def suggest():
-    contact = actor().can("customers.contact")
-    return jsonify([{"id": c.id, "name": c.name, "phone": c.phone if contact else None} for c in customers.search(request.args.get("q", ""), 8)])
 
 
 @bp.get("/<int:customer_id>")

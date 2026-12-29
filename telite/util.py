@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 
@@ -207,7 +208,29 @@ def scalar(stmt):
 
 
 def rows(stmt):
-    return db.session.execute(stmt).scalars().all()
+    return prefetch(db.session.execute(stmt).unique().scalars().all())
+
+
+def prefetch(found):
+    """Load what a list shows about its linked records in one query per link, not one per row.
+
+    Each model names those links in list_with. Reading the attribute afterwards finds the
+    record already in the session.
+    """
+    if len(found) < 2 or not getattr(found[0], "list_with", None):
+        return found
+    mapper = sa_inspect(type(found[0]))
+    for name in mapper.class_.list_with:
+        relation = mapper.relationships[name]
+        column = mapper.get_property_by_column(next(iter(relation.local_columns))).key
+        ids = {getattr(x, column) for x in found if name not in x.__dict__} - {None}
+        if ids:
+            target = relation.mapper.class_
+            linked = db.session.execute(select(target).where(target.id.in_(ids))).scalars().all()
+            for x in found:
+                getattr(x, name)
+            prefetch(linked)
+    return found
 
 
 def next_number(name):
@@ -281,7 +304,7 @@ def paginate(stmt, page=1, size=25):
     """Fetches one extra row instead of counting the whole table."""
     page = max(1, min(int(page or 1), 10_000))
     got = db.session.execute(stmt.limit(size + 1).offset((page - 1) * size)).unique().scalars().all()
-    return Page(got[:size], page, size, len(got) > size)
+    return Page(prefetch(got[:size]), page, size, len(got) > size)
 
 
 def check_version(row, submitted):

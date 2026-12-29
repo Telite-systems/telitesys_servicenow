@@ -28,7 +28,19 @@ from ..models import (
     User,
 )
 from ..permissions import ALL, COMPANY_WIDE, ROLE_PRESETS, build_grants
-from ..util import add, clean, clean_email, clean_phone, get, hash_token, new_token, parse_money, rows, scalar, utcnow
+from ..util import (
+    add,
+    clean,
+    clean_email,
+    clean_phone,
+    get,
+    hash_token,
+    new_token,
+    parse_money,
+    rows,
+    scalar,
+    utcnow,
+)
 
 _DUMMY = generate_password_hash("not-a-real-password")
 WINDOW = timedelta(minutes=15)
