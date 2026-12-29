@@ -5,7 +5,7 @@ import json
 import re
 import secrets
 from datetime import UTC, date, datetime, time
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, text
@@ -31,11 +31,10 @@ def parse_money(raw, label="Amount", *, required=True, allow_zero=True):
         if required:
             raise DomainError(f"{label} is required.")
         return None
-    try:
-        value = Decimal(raw)
-    except InvalidOperation:
-        raise DomainError(f"{label} must be an amount such as 1500 or 1500.50.") from None
-    if not value.is_finite() or abs(value) > MAX_MONEY:
+    if not re.fullmatch(r"-?(\d+\.?\d*|\.\d+)", raw, re.ASCII):  # also stops 1e3, NaN and Infinity
+        raise DomainError(f"{label} must be an amount such as 1500 or 1500.50.")
+    value = Decimal(raw)
+    if abs(value) > MAX_MONEY:
         raise DomainError(f"{label} must be a normal amount.")
     if value < 0:
         raise DomainError(f"{label} cannot be negative.")
@@ -47,11 +46,11 @@ def parse_money(raw, label="Amount", *, required=True, allow_zero=True):
 
 
 def parse_qty(raw, label="Quantity", *, allow_zero=False, whole=False):
-    try:
-        value = Decimal(str(raw).strip())
-    except InvalidOperation:
-        raise DomainError(f"{label} must be a number.") from None
-    if not value.is_finite() or value < 0 or value > 1_000_000 or value != value.quantize(Decimal("0.001")):
+    raw = str(raw).strip()
+    if not re.fullmatch(r"-?(\d+\.?\d*|\.\d+)", raw, re.ASCII) or len(raw) > 20:
+        raise DomainError(f"{label} must be a number.")
+    value = Decimal(raw)
+    if value < 0 or value > 1_000_000 or value != value.quantize(Decimal("0.001")):
         raise DomainError(f"{label} must be between 0 and 1,000,000 with up to three decimals.")
     if value == 0 and not allow_zero:
         raise DomainError(f"{label} must be more than zero.")
