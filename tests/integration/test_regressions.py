@@ -95,6 +95,6 @@ def test_stock_cannot_be_reset_by_receiving_again(small):
     page = small.browser("owner")
     page.get("stock/receive")
     assert page.page.status_code == 200
-    page.submit("receive", **{"branch_id": str(small.branches[0]), "item_0": str(small.items["SSD"]), "qty_0": "1", "cost_0": "10", "serials_0": "Z9"})
+    page.submit("receive", branch_id=str(small.branches[0]), item_0=str(small.items["SSD"]), qty_0="1", cost_0="10", serials_0="Z9")
     assert page.page.status_code in (409, 422)
     assert small.one("SELECT status FROM serial_units") == "issued"

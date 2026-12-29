@@ -19,12 +19,12 @@ SECRET_KINDS = {"password_reset", "invitation"}
 
 
 def queue(channel, kind, *, body, recipient=None, subject=None, membership_id=None, link=None, dedupe=None):
-    values = dict(
-        tenant_id=actor().tenant_id, channel=channel, kind=kind, body=body[:2000], recipient=recipient,
-        subject=(subject or "")[:200] or None, membership_id=membership_id, link=link, dedupe_key=dedupe,
-        status="sent" if channel == "in_app" else "queued", attempts=0, next_attempt_at=utcnow(), created_at=utcnow(),
-        sent_at=utcnow() if channel == "in_app" else None,
-    )
+    values = {
+        "tenant_id": actor().tenant_id, "channel": channel, "kind": kind, "body": body[:2000], "recipient": recipient,
+        "subject": (subject or "")[:200] or None, "membership_id": membership_id, "link": link, "dedupe_key": dedupe,
+        "status": "sent" if channel == "in_app" else "queued", "attempts": 0, "next_attempt_at": utcnow(), "created_at": utcnow(),
+        "sent_at": utcnow() if channel == "in_app" else None,
+    }
     stmt = insert(Notification).values(**values).on_conflict_do_nothing(index_elements=["tenant_id", "dedupe_key"])
     return db.session.execute(stmt.returning(Notification.__table__.c.id)).scalar()
 

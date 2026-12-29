@@ -162,11 +162,10 @@ def _check(batch, rec):
         clean(rec.get("name"), "Item name", required=True, limit=200)
         parse_money(rec.get("sale_price"), "Sale price", required=False)
         parse_qty(rec.get("reorder_level") or "0", "Reorder level", allow_zero=True)
-        if rec.get("qty"):
-            if parse_qty(rec["qty"], "Opening quantity", allow_zero=True):
-                parse_money(rec.get("unit_cost"), "Unit cost")
-                if not batch.branch_id:
-                    raise DomainError("Choose a branch to import opening stock.")
+        if rec.get("qty") and parse_qty(rec["qty"], "Opening quantity", allow_zero=True):
+            parse_money(rec.get("unit_cost"), "Unit cost")
+            if not batch.branch_id:
+                raise DomainError("Choose a branch to import opening stock.")
         return ("item", sku.lower())
     number = clean(rec.get("number"), "Invoice number", required=True, limit=80)
     parse_date(rec.get("date"), "Invoice date", required=True)
@@ -345,7 +344,7 @@ def request_export(kind):
 
 def _build(kind):
     heads, body = [], []
-    for heads, record in EXPORTS[kind][2]({}):
+    for heads, record in EXPORTS[kind][2]({}):  # noqa: B007  the last heading row is used below
         body.append(record)
     return to_csv(heads or ["No records"], body)
 

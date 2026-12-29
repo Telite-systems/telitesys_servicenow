@@ -76,7 +76,7 @@ def record():
     if customer_id := parse_id(request.values.get("customer_id")):
         customer = customers.load(customer_id)
     q = request.args.get("q", "").strip()
-    targets = [t for t in finance.open_targets(customer)] if customer else []
+    targets = list(finance.open_targets(customer)) if customer else []
     focus = request.values.get("for")
     return render_template("finance/record.html", customer=customer, targets=targets, focus=focus, q=q, matches=customers.search(q) if q and not customer else [],
                            branches=tenancy.branches_for("collections.record"), register=module_on(actor().tenant, "cash_register"))

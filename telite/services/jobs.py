@@ -168,10 +168,7 @@ def _intake(form, branch, *, original=None, coverage=None, coverage_reason=None)
     me = actor()
     tenant = me.tenant
     customer_id = parse_id(form.get("customer_id"), "Customer")
-    if customer_id:
-        customer = customers.load(customer_id)
-    else:
-        customer = customers.create(form, branch.id)
+    customer = customers.load(customer_id) if customer_id else customers.create(form, branch.id)
     asset_id = parse_id(form.get("asset_id"), "Device")
     if asset_id:
         from ..models import Asset
@@ -478,9 +475,8 @@ def pause(job, state, reason, follow_up):
     choice(state, PAUSES, "Waiting for")
     get(Job, job.id, lock=True)
     move(job, state, reason=reason, follow_up=parse_date(follow_up, "Follow-up date"))
-    if state == "outsourced":
-        if job.custody == "branch":
-            job.custody = "vendor"
+    if state == "outsourced" and job.custody == "branch":
+        job.custody = "vendor"
     _stop_timers(job)
 
 

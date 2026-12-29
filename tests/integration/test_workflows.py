@@ -158,7 +158,7 @@ def test_audit_failure_rolls_the_whole_action_back(small, monkeypatch):
     job = small.new_job()
     small.ready(job, 500)
     small.pay(job, "500")
-    counts = lambda: [small.one(f"SELECT count(*) FROM {t}") for t in ("collections", "allocations", "job_events", "warranties", "idempotency_keys")]  # noqa: E731
+    counts = lambda: [small.one(f"SELECT count(*) FROM {t}") for t in ("collections", "allocations", "job_events", "warranties", "idempotency_keys")]
     before = counts()
 
     def broken(*args, **kwargs):

@@ -79,7 +79,7 @@ def money(raw):
     if exact < 0:
         return Decimal(0), "negative amount"
     rounded = exact.quantize(Decimal("0.01"), ROUND_HALF_UP)
-    if rounded >= Decimal("1000000000000"):
+    if rounded >= Decimal(1000000000000):
         return Decimal(0), "amount too large"
     return rounded, None if rounded == exact else f"rounded from {raw}"
 
@@ -379,7 +379,7 @@ class Importer:
         mapped = dict(db.session.execute(select(LegacyMap.source_table, func.count()).group_by(LegacyMap.source_table)).all())
         for table in TABLES:
             check(f"{table}: every old row is accounted for", len(self.source[table]), mapped.get(table, 0))
-        total = lambda column: sum((money(r[column])[0] for r in self.source["device"]), Decimal(0))  # noqa: E731
+        total = lambda column: sum((money(r[column])[0] for r in self.source["device"]), Decimal(0))
         check("customers", len(self.source["customer"]), scalar(select(func.count(Customer.id))))
         check("jobs", len(self.source["device"]), scalar(select(func.count(Job.id))))
         check("charged", total("bill_value"), scalar(select(func.coalesce(func.sum(Charge.amount), Decimal(0)))), "after rounding to paise; refused amounts are listed as issues")

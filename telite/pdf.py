@@ -125,7 +125,7 @@ class Doc(FPDF):
         self.ln(12)
         width = self.epw / len(labels)
         self.style(8, muted=True)
-        for text in labels:
+        for _ in labels:
             self.cell(width, 5, "____________________")
         self.ln(5)
         for text in labels:

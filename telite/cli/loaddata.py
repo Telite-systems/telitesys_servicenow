@@ -99,8 +99,10 @@ def seed(operator_id, plan_id, tenants, users, jobs, password):
             for i in range(2, users + 1):
                 role = STAFF[min(i - 2, len(STAFF) - 1)]
                 values = {"t": tenant_id, "e": f"user{i}@{slug}.example.com", "n": f"User {i}", "p": hashed, "r": roles[role], "b": None if role in CENTRAL else branches[i % 3]}
-                values["u"] = conn.execute(text("INSERT INTO users (email, name, password_hash, session_version, is_operator, disabled, created_at) VALUES (:e, :n, :p, 1, false, false, now()) RETURNING id"), values).scalar()
-                values["m"] = conn.execute(text("INSERT INTO memberships (tenant_id, user_id, name, email, status, created_at) VALUES (:t, :u, :n, :e, 'active', now()) RETURNING id"), values).scalar()
+                values["u"] = conn.execute(text("INSERT INTO users (email, name, password_hash, session_version, is_operator, disabled, created_at) "
+                                                "VALUES (:e, :n, :p, 1, false, false, now()) RETURNING id"), values).scalar()
+                values["m"] = conn.execute(text("INSERT INTO memberships (tenant_id, user_id, name, email, status, created_at) "
+                                                "VALUES (:t, :u, :n, :e, 'active', now()) RETURNING id"), values).scalar()
                 conn.execute(text("INSERT INTO membership_roles (tenant_id, membership_id, role_id, branch_id, created_at) VALUES (:t, :m, :r, :b, now())"), values)
             for statement in HISTORY.split(";\n"):
                 conn.execute(text(statement), {"t": tenant_id, "n": jobs, "c": max(1, jobs * 2 // 5), "i": 200})

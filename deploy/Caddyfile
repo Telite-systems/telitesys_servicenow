@@ -1,0 +1,33 @@
+# TLS, compression and a size limit in front of the app. Certificates are automatic.
+{
+	admin off
+	email {$ACME_EMAIL:nobody@example.com}
+	log default {
+		output stderr
+		format filter {
+			request>uri delete
+			request>headers delete
+			resp_headers delete
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
+	{$TLS_LINE}
+	encode zstd gzip
+	request_body {
+		max_size 25MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# Without trusted proxies Caddy replaces any X-Forwarded-* a visitor sends.
+	reverse_proxy web:8000 {
+		health_uri /health/live
+		health_interval 10s
+		health_headers {
+			Host localhost
+		}
+	}
+}

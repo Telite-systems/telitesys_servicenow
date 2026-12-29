@@ -1,0 +1,76 @@
+name: Checks
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Style, dependencies and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - run: scripts/test.sh lint
+      # CVE-2026-137940 is in Pillow's ImageMath, which this app never uses, and no fixed version exists yet.
+      - run: pip-audit -r requirements.txt --require-hashes --disable-pip --ignore-vuln CVE-2026-137940
+      - name: No secrets in the current files
+        run: >-
+          docker run --rm -v "$PWD:/src:ro"
+          zricethezav/gitleaks@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9
+          dir /src --redact --no-banner
+
+  test:
+    name: Tests (${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [unit, integration, e2e]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - if: matrix.part == 'e2e'
+        run: playwright install --with-deps chromium
+      # The script starts a throwaway PostgreSQL 16, the same image as compose.yaml.
+      - run: scripts/test.sh ${{ matrix.part }}
+
+  containers:
+    name: Containers, smoke test, backup and restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/dry-run-up.sh
+      - run: scripts/seed-demo.sh
+      - run: scripts/rehearse.sh
+      - if: failure()
+        run: docker compose --env-file .deploy/dryrun.env logs --tail 80 web worker migrate proxy

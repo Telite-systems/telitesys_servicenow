@@ -16,13 +16,9 @@ depends_on = None
 
 APP = os.getenv("APP_DB_ROLE", "telite_app")
 
-EDITABLE = """approvals assets attachments branches cash_sessions contacts contracts customers departments device_transfers
-estimates export_jobs external_invoices follow_ups idempotency_keys import_batches items jobs leads notifications order_lines orders
-part_requests public_links purchase_lines purchase_orders quotes sequences serial_units stock_balances stock_transfer_lines
-stock_transfers stocktake_lines stocktakes suppliers vendor_returns visits warranties work_logs""".split()
-DELETABLE = "membership_departments membership_roles roles saved_views".split()
-APPEND_ONLY = """allocations audit_events charges contract_assets estimate_decisions estimate_lines goods_receipts invoice_links job_costs
-job_events lead_notes legacy_map paid_outs qc_records quote_lines stock_movements""".split()
+EDITABLE = ["approvals", "assets", "attachments", "branches", "cash_sessions", "contacts", "contracts", "customers", "departments", "device_transfers", "estimates", "export_jobs", "external_invoices", "follow_ups", "idempotency_keys", "import_batches", "items", "jobs", "leads", "notifications", "order_lines", "orders", "part_requests", "public_links", "purchase_lines", "purchase_orders", "quotes", "sequences", "serial_units", "stock_balances", "stock_transfer_lines", "stock_transfers", "stocktake_lines", "stocktakes", "suppliers", "vendor_returns", "visits", "warranties", "work_logs"]
+DELETABLE = ["membership_departments", "membership_roles", "roles", "saved_views"]
+APPEND_ONLY = ["allocations", "audit_events", "charges", "contract_assets", "estimate_decisions", "estimate_lines", "goods_receipts", "invoice_links", "job_costs", "job_events", "lead_notes", "legacy_map", "paid_outs", "qc_records", "quote_lines", "stock_movements"]
 VERIFIABLE = ["collections"]
 TENANT_TABLES = EDITABLE + DELETABLE + APPEND_ONLY + VERIFIABLE
 

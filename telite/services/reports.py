@@ -46,7 +46,7 @@ def home():
     """Only the panels this person can act on, most urgent first."""
     me, tenant, now_ = actor(), actor().tenant, utcnow()
     out = {"tiles": [], "lists": []}
-    tile = lambda label, n, link, tone="": out["tiles"].append({"label": label, "n": n, "link": link, "tone": tone})  # noqa: E731
+    tile = lambda label, n, link, tone="": out["tiles"].append({"label": label, "n": n, "link": link, "tone": tone})
     if me.can("jobs.view"):
         own = me.is_own_only("jobs.view")
         base = jobs.visible()
@@ -153,7 +153,7 @@ def _scoped_branches(perm, branch_id):
 def operations(start, end, branch_id=None):
     lo, hi = period(start, end)
     scope = _scoped_branches("reports.view", branch_id)
-    base = lambda *c: _branch(select(*c), Job.service_branch_id, scope)  # noqa: E731
+    base = lambda *c: _branch(select(*c), Job.service_branch_id, scope)
     states = dict(db.session.execute(base(Job.state, func.count()).where(Job.state != "delivered").group_by(Job.state)).all())
     received = scalar(base(func.count(Job.id)).where(Job.received_at >= lo, Job.received_at < hi))
     delivered, avg_days = db.session.execute(base(func.count(Job.id), func.avg(func.extract("epoch", Job.ready_at - Job.received_at)) / 86400)
@@ -218,7 +218,7 @@ def branch_comparison(start, end):
 def sales_report(start, end, branch_id=None):
     lo, hi = period(start, end)
     scope = _scoped_branches("reports.view", branch_id)
-    base = lambda *c: _branch(select(*c).where(Lead.created_at >= lo, Lead.created_at < hi), Lead.branch_id, scope)  # noqa: E731
+    base = lambda *c: _branch(select(*c).where(Lead.created_at >= lo, Lead.created_at < hi), Lead.branch_id, scope)
     by_state = dict(db.session.execute(base(Lead.state, func.count()).group_by(Lead.state)).all())
     by_source = db.session.execute(base(Lead.source, func.count(), func.count().filter(Lead.state == "won")).group_by(Lead.source).order_by(func.count().desc())).all()
     lost = db.session.execute(base(Lead.lost_reason, func.count()).where(Lead.state == "lost").group_by(Lead.lost_reason).order_by(func.count().desc()).limit(8)).all()

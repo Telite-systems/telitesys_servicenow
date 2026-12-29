@@ -63,7 +63,7 @@ class Person:
         return reply, body
 
     def hidden(self, html, form):
-        block = re.search(rf'<form[^>]*id="{form}".*?</form>', html, re.S)
+        block = re.search(rf'<form[^>]*id="{form}".*?</form>', html, re.DOTALL)
         return [(k, unescape(v)) for k, v in re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"', block.group())] if block else None
 
     def login(self):
@@ -93,7 +93,7 @@ class Person:
         if not found:
             return
         _, html = self.ask("GET", f"{root}money/collections/new?customer_id={found.group(1)}", name="collection form")
-        data, branch = self.hidden(html, "receipt"), re.search(r'name="branch_id".*?<option value="(\d+)"', html, re.S) or re.search(r'name="branch_id" value="(\d+)"', html)
+        data, branch = self.hidden(html, "receipt"), re.search(r'name="branch_id".*?<option value="(\d+)"', html, re.DOTALL) or re.search(r'name="branch_id" value="(\d+)"', html)
         if data is None:
             return
         fields = dict(data) | {"amount": "10", "method": "upi", "reference": "LOAD"} | ({"branch_id": branch.group(1)} if branch else {})

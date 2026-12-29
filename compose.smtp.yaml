@@ -1,0 +1,15 @@
+# Added only when DELIVERY_MODE=smtp: lets the worker, and nothing else, reach the mail server.
+services:
+  worker:
+    networks: [private, public]
+    environment:
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:?}
+  web: &checked
+    environment:
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_FROM: ${SMTP_FROM:?}
+  migrate: *checked

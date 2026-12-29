@@ -257,7 +257,7 @@ class Demo:
             row, _ = finance.record_receipt(customer=db.session.get(Customer, job.customer_id), branch_id=self.branches[j.branch], amount=str(amount), method=method,
                                             reference=reference, allocations=[("job", job.id, str(amount))], key=self.key())
             return row.id
-        return self.do(j, "front_desk" if self.spec["preset"] != "small" else "front_desk", work)
+        return self.do(j, "front_desk", work)
 
     def deliver(self, j, credit=None):
         def work(job):
@@ -266,7 +266,7 @@ class Demo:
 
     def workshop(self):
         """One job in every state, spread over the branches."""
-        size, B = len(self.branches), lambda i: i % len(self.branches)  # noqa: E731
+        size, B = len(self.branches), lambda i: i % len(self.branches)
         if self.spec["preset"] != "small":  # the cash register module needs an open day
             for b in range(size):
                 with self.acting(self.who("front_desk", b)):
@@ -450,7 +450,7 @@ def seed(credentials_file):
             demo = Demo(spec, db.session.get(User, operator_id), password)
             demo.run()
             out.write(f"\n{spec['name']}: {base}/t/{spec['slug']}/\n")
-            for (name, email), (_, roles, at) in zip(demo.logins, spec["staff"], strict=True):
+            for (_name, email), (_, roles, at) in zip(demo.logins, spec["staff"], strict=True):
                 out.write(f"  {email:<48} {', '.join(roles):<24} {spec['branches'][at][0] if at is not None else 'all branches'}\n")
             click.echo(f"{spec['name']}: {len(spec['staff'])} staff, {len(spec['branches'])} branch(es)")
     click.echo(f"Logins are in {credentials_file}. Keep that file private.")

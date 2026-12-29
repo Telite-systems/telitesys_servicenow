@@ -1,0 +1,110 @@
+# proxy (public) -> web -> db (private), plus a worker. Start it with scripts/dry-run-up.sh or scripts/deploy-staging.sh,
+# which create the env file first. Only the proxy publishes ports.
+name: ${COMPOSE_PROJECT_NAME:-telite}
+
+x-app: &app
+  image: ${IMAGE:-telite}:${RELEASE:?use the scripts}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp:size=64m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &app-env
+    APP_ENV: ${APP_ENV:?}
+    RELEASE: ${RELEASE}
+    SECRET_KEY: ${SECRET_KEY:?}
+    FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?}
+    DATABASE_URL: postgresql://telite_app:${APP_PASSWORD:?}@db:5432/telite
+    PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:?}
+    PROXY_HOPS: "1"
+    DELIVERY_MODE: ${DELIVERY_MODE:-simulated}
+    WEB_WORKERS: ${WEB_WORKERS:-3}
+    WEB_THREADS: ${WEB_THREADS:-4}
+  logging: &logs
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+  volumes: ["files:/data"]
+  networks: [private]
+  depends_on:
+    db: {condition: service_healthy}
+    migrate: {condition: service_completed_successfully}
+
+services:
+  db:
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?}
+      APP_PASSWORD: ${APP_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: --data-checksums --auth-host=scram-sha-256
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "effective_cache_size=1GB", "-c", "random_page_cost=1.1", "-c", "log_min_duration_statement=1000", "-c", "log_parameter_max_length=0",
+              "-c", "idle_in_transaction_session_timeout=60s", "-c", "max_connections=60"]
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./deploy/db-init.sh:/docker-entrypoint-initdb.d/10-telite.sh:ro
+      - ./scripts/db-init.sql:/opt/telite/db-init.sql:ro
+    networks: [private]
+    shm_size: 128m
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    healthcheck:
+      # TCP on purpose: the first start listens on the socket only while it is still setting up.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "telite"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["flask", "--app", "wsgi", "db", "upgrade"]
+    healthcheck: {disable: true}
+    environment:
+      <<: *app-env
+      MIGRATION_DATABASE_URL: postgresql://telite_owner:${OWNER_PASSWORD:?}@db:5432/telite
+    depends_on:
+      db: {condition: service_healthy}
+
+  web:
+    <<: *app
+    networks: [private, edge]
+    mem_limit: 1200m
+
+  worker:
+    <<: *app
+    command: ["flask", "--app", "wsgi", "worker"]
+    healthcheck: {disable: true}
+    mem_limit: 512m
+
+  proxy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+      TLS_LINE: ${TLS_LINE:-}
+      ACME_EMAIL: ${ACME_EMAIL:-nobody@example.com}
+    ports:
+      - "${HTTPS_BIND:-443}:443"
+      - "${HTTP_BIND:-80}:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    networks: [edge, public]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+    depends_on:
+      web: {condition: service_healthy}
+
+networks:
+  private: {internal: true}  # no route out: the database, app and worker cannot reach the internet
+  edge: {internal: true}
+  public: {}
+
+volumes:
+  db: {}
+  files: {}
+  caddy: {}

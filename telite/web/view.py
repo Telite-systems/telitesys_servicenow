@@ -100,7 +100,7 @@ def resolve_link(raw):
 def navigation():
     """(key, endpoint, areas) for what this person may use. The server still checks every page."""
     me = actor()
-    on = lambda name: module_on(me.tenant, name)  # noqa: E731
+    on = lambda name: module_on(me.tenant, name)
     items = [("today", "main.today", {"main"})]
     if me.can("jobs.view"):
         items.append(("service", "service.jobs", {"service"}))

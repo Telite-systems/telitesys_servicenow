@@ -49,9 +49,8 @@ def tenant_blueprint(name, module=None):
             return login_manager.unauthorized()
         who = identity.resolve_actor(current_user, g.slug, request_id=g.request_id, ip=request.remote_addr)
         set_actor(who)
-        if module and not module_on(who.tenant, module):
-            if request.method != "GET":
-                raise DomainError("This module is switched off. Its records are kept and can be viewed.")
+        if module and not module_on(who.tenant, module) and request.method != "GET":
+            raise DomainError("This module is switched off. Its records are kept and can be viewed.")
         if who.tenant.onboarded_at is None and who.can("settings.manage") and request.endpoint == "main.today":
             return redirect(url_for("settings.setup"))
         return None

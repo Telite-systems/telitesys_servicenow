@@ -246,7 +246,7 @@ def preset_preview(preset):
         "turn_on": [MODULES[m] for m in spec["modules"] if m not in current],
         "turn_off": [MODULES[m] for m in current if m not in spec["modules"]],
         "settings": [(k, value(tenant, k), v) for k, v in spec["settings"].items() if value(tenant, k) != v],
-        "departments": [d for d in spec["departments"]],
+        "departments": list(spec["departments"]),
         "customized_roles": [r.name for r in rows(select(Role).where(Role.customized))],
     }
 
@@ -342,7 +342,7 @@ def save_workshop(form):
 
 def readiness():
     tenant = actor().tenant
-    count = lambda model, *where: scalar(select(func.count()).select_from(model).where(*where))  # noqa: E731
+    count = lambda model, *where: scalar(select(func.count()).select_from(model).where(*where))
     staff = count(Membership, Membership.tenant_id == tenant.id, Membership.status != "disabled")
     return [
         ("Company phone and address added", bool(tenant.phone and tenant.address), "settings.company"),
