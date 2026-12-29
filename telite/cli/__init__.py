@@ -103,14 +103,15 @@ def register_cli(app):
     @click.option("--slug", required=True)
     @click.option("--branch-code", default="MN")
     @click.option("--uploads", type=click.Path(exists=True), help="Folder that holds the old static/uploads files.")
+    @click.option("--staff-emails", type=click.Path(exists=True), help="CSV with the columns username,email. Others get a placeholder to correct later.")
     @click.option("--timezone", default="Asia/Kolkata")
     @click.option("--dry-run", is_flag=True)
     @click.option("--report", type=click.Path(), required=True)
-    def legacy_import(source_url, slug, branch_code, uploads, timezone, dry_run, report):
+    def legacy_import(source_url, slug, branch_code, uploads, staff_emails, timezone, dry_run, report):
         """Copy an old single-company database into an existing, empty company."""
         from .legacy import run
 
-        ok = run(source_url, slug, branch_code, uploads, timezone, dry_run, report)
+        ok = run(source_url, slug, branch_code, uploads, timezone, dry_run, report, staff_emails)
         db.session.remove()
         sys.exit(0 if ok else 1)
 

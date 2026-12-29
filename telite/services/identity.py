@@ -412,7 +412,7 @@ def owners_left(excluding=None):
     return scalar(stmt.where(Membership.id != excluding) if excluding else stmt)
 
 
-def update_member(row, *, name, phone, assignments, departments, hourly_cost=None):
+def update_member(row, *, name, phone, assignments, departments, hourly_cost=None, email=None):
     me = actor()
     me.require("users.manage")
     if not _covers(grants_for(row.id)):
@@ -424,6 +424,14 @@ def update_member(row, *, name, phone, assignments, departments, hourly_cost=Non
         raise DomainError("Keep at least one active owner.")
     before = sorted(f"{a.role.name}@{a.branch.name if a.branch else 'all'}" for a in
                     rows(select(MembershipRole).where(MembershipRole.membership_id == row.id)))
+    if email and row.status == "invited" and clean_email(email, required=True) != row.email:
+        email = clean_email(email, required=True)
+        if scalar(select(func.count()).select_from(Membership).where(Membership.tenant_id == me.tenant_id, Membership.email == email)):
+            raise DomainError("Someone with this email is already on your staff list.")
+        db.session.execute(update(AuthToken).where(AuthToken.membership_id == row.id, AuthToken.tenant_id == row.tenant_id,
+                                                   AuthToken.used_at.is_(None)).values(used_at=utcnow()))
+        audit.record("staff.email", row, before={"email": row.email}, after={"email": email})
+        row.email = email
     row.name, row.phone = clean(name, "Name", required=True, limit=120), clean_phone(phone)
     row.hourly_cost = parse_money(hourly_cost, "Hourly cost", required=False)
     _write_roles(row, chosen)

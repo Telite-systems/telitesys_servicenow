@@ -161,7 +161,7 @@ def staff_step(what):
         return done(f"{row.name} is invited.", "settings.staff")
     row = identity.member(parse_id(f.get("membership_id"), required=True), lock=True)
     if what == "save":
-        identity.update_member(row, name=f.get("name"), phone=f.get("phone"), assignments=_assignments(), departments=departments, hourly_cost=f.get("hourly_cost"))
+        identity.update_member(row, name=f.get("name"), phone=f.get("phone"), assignments=_assignments(), departments=departments, hourly_cost=f.get("hourly_cost"), email=f.get("email"))
     elif what in ("disable", "enable"):
         identity.set_member_active(row, what == "enable")
     elif what == "resend":
