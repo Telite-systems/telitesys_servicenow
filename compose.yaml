@@ -75,11 +75,25 @@ services:
   worker:
     <<: *app
     command: ["flask", "--app", "wsgi", "worker"]
-    healthcheck: {disable: true}
+    environment:
+      <<: *app-env
+      WORKER_ALIVE_FILE: /tmp/alive
+    healthcheck:
+      # The worker touches this file after every round of 20 seconds.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/alive -mmin -5)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     mem_limit: 512m
 
   proxy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}

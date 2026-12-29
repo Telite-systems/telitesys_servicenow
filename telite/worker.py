@@ -1,9 +1,11 @@
 """Background work: one process, one company at a time, safe to run twice."""
 
 import logging
+import os
 import signal
 import time
 from datetime import timedelta
+from pathlib import Path
 
 from sqlalchemy import select, text, update
 
@@ -112,9 +114,12 @@ def loop(interval=20):
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    alive = os.getenv("WORKER_ALIVE_FILE")  # the container health check looks at its age
     log.info("worker started")
     while running:
         run_once()
+        if alive:
+            Path(alive).touch()
         for _ in range(interval):
             if not running:
                 break

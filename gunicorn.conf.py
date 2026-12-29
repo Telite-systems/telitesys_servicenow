@@ -15,3 +15,4 @@ max_requests_jitter = 500
 accesslog = None  # the app writes one structured line per request, without query strings
 errorlog = "-"
 limit_request_line = 4094
+control_socket_disable = True
