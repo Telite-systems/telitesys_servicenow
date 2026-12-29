@@ -21,5 +21,6 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".", "tests"]
 addopts = "-p no:cacheprovider"
 filterwarnings = ["error::sqlalchemy.exc.SAWarning"]
