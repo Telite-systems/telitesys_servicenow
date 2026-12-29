@@ -1,273 +1,47 @@
-# 🧾Computers/Hardware Service Management System (TELITE Billing App)
+# Telite
 
-A full-featured **Flask-based service management and CRM application** for managing customer devices, service tracking, billing, and team assignments — built for computer service centers.
+Service, stock, sales and collections for computer shops with 3 to 30 people and one or more branches. Many companies share one installation, and each sees only its own records.
 
----
+![Today page](docs/images/owner-today.png)
 
-## 🚀 Overview
+**State:** a tested trial. It has not run with real customers yet. See [status](docs/IMPLEMENTATION_STATUS.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
 
-This web app helps service centers manage devices from intake to delivery — tracking customers, technicians, spare parts, billing, and service progress.  
-It includes secure authentication, role-based access, a visual dashboard, and CRM lead integration.
+## Try it
 
----
-
-## 🏗️ Features
-
-### 🔐 Authentication
-- Secure login/logout with **Flask-Login**
-- CSRF-protected forms via **Flask-WTF**
-- Role-based registration (Admin, Manager, Staff)
-
-### 🧰 Service Management
-- Add new devices with customer linkage (auto-fetch by WhatsApp number)
-- Track device intake, repair, and delivery stages
-- Assign devices to service personnel
-- Add spare parts dynamically to service tickets
-- Close and print service bills
-
-### 💸 Billing & Delivery
-- Generate delivery challans / bills (`print_bill.html`)
-- Mark devices as “Delivery Pending”, “Closed”, or “Delivered”
-- Update bill value, amount received, and delivery status
-
-### 🕒 Overdue Tracking
-- Automatically list devices past expected delivery date
-- Admin can reassign overdue devices and set new deadlines
-
-### 📊 Dashboard Insights
-- Visual dashboard cards for:
-  - Assigned / Unassigned devices
-  - Pending deliveries
-  - Closed device history
-  - Bill processed today
-  - CRM leads and new lead creation
-
-### 📞 CRM Integration
-- Integrated blueprint (`/crm`) for managing sales/lead tracking (extensible)
-
----
-
-## ⚙️ Tech Stack
-
-| Component | Technology |
-|------------|-------------|
-| **Backend** | Flask 3.1, Flask-SQLAlchemy |
-| **Frontend** | Bootstrap 4/5, Jinja2 |
-| **Database** | PostgreSQL (recommended) |
-| **Authentication** | Flask-Login |
-| **Migrations** | Flask-Migrate / Alembic |
-| **Environment** | python-dotenv |
-| **PDF/Printing** | HTML-to-print view |
-
----
-
-## 🧩 Project Structure
-
-```
-📦 Flask TELITE Billing
-│
-├── app.py                  # Main Flask app (production-ready)
-├── app_cusdata.py          # Alternate app version
-├── manage.py               # CLI entry point for Flask commands
-├── config.py               # Configuration (loads .env)
-├── models.py               # Database models (User, Device, Customer, etc.)
-├── .env                    # Environment variables
-├── requirements.txt        # Python dependencies
-│
-├── templates/              # Jinja2 Templates
-│   ├── base.html
-│   ├── dashboard.html
-│   ├── add_device.html
-│   ├── device_assign.html
-│   ├── delivery_ready.html
-│   ├── closed_devices.html
-│   ├── service.html
-│   ├── device_overlap.html
-│   ├── login.html
-│   ├── register.html
-│   ├── print_bill.html
-│   └── ...
-│
-└── static/
-    ├── css/
-    ├── js/
-    ├── uploads/
-    └── images/logo.png
-```
-
----
-
-## 🧠 Database Models
-
-### **User**
-| Field | Type | Description |
-|--------|------|-------------|
-| `id` | Integer | Primary key |
-| `username` | String | Unique username |
-| `password_hash` | String | Securely stored password |
-| `phone_number` | String | Unique user phone number |
-| `user_level` | String | admin / manager / staff |
-
-### **Customer**
-| Field | Type |
-|--------|------|
-| `id`, `name`, `location`, `whatsapp_number`, `device_count`, `bill_value` |
-
-### **Device**
-Tracks all service items and states.
-
-| Field | Type | Description |
-|--------|------|-------------|
-| `device_name`, `model`, `serial_number`, `issue_description` | String |
-| `device_status` | String | Service state |
-| `assign_status` | String | Assigned / Unassigned / Closed / Delivered |
-| `expected_delivery_date`, `expected_budget` | DateTime, Float |
-| `bill_value`, `bill_status` | Float, String |
-| `customer_id`, `assigned_to`, `added_by` | Foreign Keys |
-
-### **Service / SparePart**
-- `Service` → linked to each device
-- `SparePart` → linked to a service (name, cost)
-
----
-
-## 🔑 Environment Configuration (`.env`)
+You need Docker with Compose, Git, Python 3 and OpenSSL.
 
 ```bash
-FLASK_ENV=production
-SECRET_KEY=your-secret-key-here
-SQLALCHEMY_DATABASE_URI=postgresql://postgres:password@localhost/breeze
+scripts/dry-run-up.sh      # builds and starts everything
+scripts/seed-demo.sh       # adds three made-up companies
 ```
 
----
+Open <https://localhost:8443>. The sign-ins are in `.deploy/dryrun-logins.txt` on your computer. No message is ever sent to a customer in this mode.
 
-## 🛠️ Setup Instructions
+## What it does
 
-### 1️⃣ Install dependencies
+- **Service:** intake, diagnosis, estimates with customer approval, parts, quality check, handover, warranty returns, transfers between branches
+- **Money:** charges, internal costs, collections, refunds, customer credit, daily cash register. Tax invoices stay in your billing app
+- **Stock:** serial numbers, quantities, reservations, purchasing, transfers, counts
+- **Sales:** enquiries, follow-ups, quotes, orders
+- **Company:** staff, roles, branches, limits, reports, import, export, audit log
+
+## Documents
+
+| For | Read |
+|---|---|
+| Trying it out | [Dry run guide](docs/DRY_RUN_GUIDE.md) |
+| Running it | [Operations](docs/OPERATIONS_RUNBOOK.md) |
+| Moving old data | [Migration](docs/MIGRATION_RUNBOOK.md) |
+| How it works | [Architecture](docs/SAAS_ARCHITECTURE.md), [workflows](docs/WORKFLOWS.md), [permissions](docs/PERMISSIONS_MATRIX.md), [decisions](docs/DECISIONS.md) |
+| Proof | [Test report](docs/TEST_REPORT.md), [review of the old app](docs/BASELINE_REVIEW.md) |
+
+## Development
+
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+scripts/dev-up.sh          # http://localhost:8000 with reload, needs Python 3.13
+scripts/test.sh            # all checks and tests, needs Docker
 ```
 
-### 2️⃣ Set up PostgreSQL
-```sql
-CREATE DATABASE breeze;
-CREATE USER breeze_user WITH PASSWORD 'securepassword';
-GRANT ALL PRIVILEGES ON DATABASE breeze TO breeze_user;
-```
+## Licence
 
-Update `.env`:
-```
-SQLALCHEMY_DATABASE_URI=postgresql://breeze_user:securepassword@localhost/breeze
-```
-
-### 3️⃣ Initialize Database
-```bash
-flask db init
-flask db migrate
-flask db upgrade
-```
-
-### 4️⃣ Run the App
-```bash
-python manage.py run
-```
-Or directly:
-```bash
-flask run
-```
-
-Access on:  
-👉 `http://127.0.0.1:5000`
-
----
-
-## 🔒 Security Notes
-- All POST routes are CSRF-protected.
-- Passwords hashed using **Werkzeug security**.
-- Session cookies secured (`HttpOnly`, `SameSite`, `Secure`).
-- Validate uploaded image extensions & size for production.
-
----
-
-## 🧾 Key Routes Summary
-
-| Route | Method | Description |
-|--------|---------|-------------|
-| `/login` | GET/POST | Login page |
-| `/register` | GET/POST | Register (admin-controlled) |
-| `/dashboard` | GET | Dashboard overview |
-| `/add_device` | GET/POST | Add customer & device |
-| `/device_assign` | GET | Assign devices |
-| `/service/<id>` | GET | Manage spare parts |
-| `/delivery_ready` | GET | List ready devices |
-| `/close_device` | POST | Mark device closed |
-| `/print_bill/<id>` | GET | Printable delivery challan |
-| `/closed_devices` | GET | Devices marked closed |
-| `/device_time_overlap` | GET | Overdue device list |
-| `/logout` | GET | Logout |
-
----
-
-## 💡 Deployment Guide (Production)
-
-### Using Gunicorn + Nginx
-```bash
-gunicorn -w 4 -b 0.0.0.0:8000 app:app
-```
-
-Configure Nginx reverse proxy:
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-        include proxy_params;
-    }
-}
-```
-
-Enable HTTPS with **Certbot**:
-```bash
-sudo certbot --nginx -d your-domain.com
-```
-
----
-
-## 🧾 Print Bill Example
-Auto-printable HTML:
-```
-Customer: John Doe
-Device: HP Laptop
-Issue: No Power On
-Bill: ₹2500
-Amount Received: ₹2000
-Balance: ₹500
-```
-
----
-
-## 👨‍💻 Contributors
-**Developed by:** Naveen L S  
-**Organization:** Breeze Computers  
-
----
-
-## 📜 License
-This project is licensed under the **MIT License** — free to modify and distribute with attribution.
-
----
-
-## ✅ Future Enhancements
-- ✅ WhatsApp Notification Integration (Twilio / Meta API)
-- ✅ PDF Export for Bills
-- ⏳ CRM Lead Conversion tracking
-- ⏳ Staff Performance reports
-- ⏳ Cloud-based backups (AWS S3 or GDrive)
-
----
-
-> _“Simplifying service workflows with smart automation.”_
+There is no licence file. An earlier README mentioned MIT. The owner still has to decide.

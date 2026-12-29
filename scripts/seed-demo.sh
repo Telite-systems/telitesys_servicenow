@@ -11,7 +11,7 @@ if [[ "${1:-}" == --reset ]]; then
   [[ "${2:-}" == --confirm ]] || die "This destroys data. Repeat with: --reset --confirm $TARGET"
   confirm_target "${3:-}"
   dc stop web worker
-  sql -d postgres -c "DROP DATABASE telite WITH (FORCE)"
+  sql -d postgres -c "DROP DATABASE IF EXISTS telite WITH (FORCE)"
   dc exec -T db /docker-entrypoint-initdb.d/10-telite.sh
   dc run --rm -T --no-deps --entrypoint sh worker -c 'find /data -mindepth 1 -delete'
   rm -f "$logins"
