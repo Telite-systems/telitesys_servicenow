@@ -1,0 +1,1 @@
+<nav class="tabs" aria-label="Settings">{% for label, url, ep in settings_tabs() %}<a href="{{ url }}"{% if request.endpoint == ep %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>

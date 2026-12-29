@@ -1,0 +1,7 @@
+{% extends "plain.html" %}{% block title %}Join {{ company }}{% endblock %}
+{% block content %}<div class="panel"><h1>Join {{ company }}</h1><p class="muted mt">You are invited as {{ email }}.</p>
+{% call ui.form('invite', url_for('auth.invite_post', token=token), 'Join') %}
+{% if current_user.is_authenticated %}<p>You are signed in as {{ current_user.email }}.</p>
+{% elif known %}<p>You already have an account. Enter your password to add this company.</p><div class="fields">{{ ui.field('password', 'Password', 'password', required=True, full=True, attrs={'autocomplete': 'current-password'}) }}</div>
+{% else %}<div class="fields">{{ ui.field('name', 'Your name', required=True, full=True, attrs={'autocomplete': 'name'}) }}{{ ui.field('password', 'Choose a password', 'password', required=True, full=True, hint='At least 10 characters.', attrs={'autocomplete': 'new-password', 'minlength': 10}) }}</div>{% endif %}
+{% endcall %}</div>{% endblock %}

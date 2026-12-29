@@ -1,0 +1,1 @@
+<nav class="tabs" aria-label="Sales">{% for label, ep in [('Enquiries', 'sales.leads'), ('Orders', 'sales.orders')] %}<a href="{{ url_for(ep) }}"{% if request.endpoint == ep %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>

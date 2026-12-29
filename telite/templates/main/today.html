@@ -1,0 +1,13 @@
+{% extends "app.html" %}{% block title %}Today{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ t('today') }}</h1><span class="muted">{{ now() | when('date') }}</span></div><div class="actions">
+{% if may('jobs.create') %}<a class="btn btn-primary" href="{{ url_for('service.intake') }}">{{ t('new_intake') }}</a>{% endif %}
+{% if may('collections.record') %}<a class="btn btn-quiet" href="{{ url_for('finance.record') }}">{{ t('record_collection') }}</a>{% endif %}
+{% if may('sales.manage') and module('sales') %}<a class="btn btn-quiet" href="{{ url_for('sales.leads') }}#new-lead">{{ t('new_enquiry') }}</a>{% endif %}</div></div>
+<div class="tiles">{% for x in home.tiles %}<a class="tile {{ x.tone }}" href="{{ url_for(x.link[0], **x.link[1]) }}"><b>{{ x.n | money if x.tone == 'money' else x.n }}</b><span>{{ x.label }}</span></a>{% endfor %}</div>
+{% for title, kind, records in home.lists %}<section class="panel"><h2>{{ title }}</h2>
+{% if not records %}<p class="muted">{{ t('empty') }}</p>
+{% elif kind == 'jobs' %}{{ ui.job_table(records) }}
+{% else %}<table class="list cards"><thead><tr><th>Enquiry</th><th>Due</th><th>Note</th></tr></thead><tbody>{% for f in records %}<tr><td class="title"><a class="row-link" href="{{ url_for('sales.lead', lead_id=f.lead_id) }}">{{ f.lead.name }}</a></td><td data-l="Due">{% if f.due_at < now() %}{{ ui.badge('Late', 'bad') }} {% endif %}{{ f.due_at | when }}</td><td data-l="Note">{{ f.note or '—' }}</td></tr>{% endfor %}</tbody></table>{% endif %}</section>
+{% else %}{% if not home.tiles %}<div class="panel">{{ ui.empty('Your role has no daily tasks here. Use the menu to open records.') }}</div>{% endif %}{% endfor %}
+{% endblock %}

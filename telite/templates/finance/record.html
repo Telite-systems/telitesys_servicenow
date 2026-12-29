@@ -1,0 +1,10 @@
+{% extends "app.html" %}{% block title %}{{ t('record_collection') }}{% endblock %}
+{% block content %}<div class="head"><h1>{{ t('record_collection') }}</h1></div>
+{% if not customer %}<div class="panel">{{ ui.customer_picker(q, matches, url_for('finance.record')) }}</div>
+{% elif not branches %}<div class="panel">{{ ui.empty('You cannot take money in any active branch.') }}</div>
+{% else %}<div class="panel"><p><b>{{ customer.name }}</b> <a href="{{ url_for('finance.record') }}">Change</a></p>
+{% set ns = namespace(due=0) %}{% for k, x, m in targets if focus == '%s:%d' % (k, x.id) %}{% set ns.due = m.due %}{% endfor %}
+{% call ui.form('receipt', url_for('finance.record_post'), 'Record collection', hidden={'customer_id': customer.id, 'for': focus or ''}) %}
+<div class="fields">{{ ui.field('amount', 'Amount received (₹)', 'money', ns.due or '', True) }}{{ ui.methods() }}{{ ui.field('reference', 'Reference number', hint='UPI, card slip or bank reference. Never a card number.') }}{{ ui.branch_select(branches) }}{{ ui.field('effective_at', 'Received at', 'datetime-local', hint='Leave empty for now.') }}{{ ui.field('note', 'Note') }}</div>
+{% if targets %}<fieldset><legend>What is it for?</legend><p class="hint">Anything you do not split here is kept as customer credit.</p><table class="list cards"><thead><tr><th>Job or order</th><th class="num">Due</th><th class="num">Use for this (₹)</th></tr></thead><tbody>{% for k, x, m in targets if m.due > 0 or focus == '%s:%d' % (k, x.id) or k == 'job' and x.state != 'delivered' %}{% set key = '%s:%d' % (k, x.id) %}<tr><td class="title"><b>{{ x.number }}</b> {% if k == 'job' %}{{ x.asset.label }}{% endif %}</td><td data-l="Due" class="num">{{ m.due | money }}</td><td data-l="Use for this" class="num">{{ ui.cell('alloc_%s_%d' % (k, x.id), 'Amount for %s' % x.number, m.due if focus == key and m.due else '', {'inputmode': 'decimal'}) }}</td></tr>{% endfor %}</tbody></table></fieldset>{% endif %}{% endcall %}
+<p class="hint mt">This records money you already received. It does not charge the customer.</p></div>{% endif %}{% endblock %}

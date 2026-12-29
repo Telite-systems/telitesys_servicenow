@@ -1,0 +1,8 @@
+{
+  "today": "Today", "service": "Service", "customers": "Customers", "sales": "Sales", "stock": "Stock", "collections": "Collections",
+  "approvals": "Approvals", "visits": "Visits", "reports": "Reports", "settings": "Settings", "more": "More",
+  "new_intake": "Take in a device", "record_collection": "Record collection", "new_enquiry": "New enquiry",
+  "hand_over": "Hand over device", "mark_ready": "Mark ready", "request_approval": "Request approval", "transfer": "Transfer to branch",
+  "sign_out": "Sign out", "search": "Search", "notifications": "Notifications", "profile": "Your profile",
+  "empty": "Nothing here yet."
+}

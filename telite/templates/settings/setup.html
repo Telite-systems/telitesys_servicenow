@@ -1,0 +1,5 @@
+{% extends "app.html" %}{% block title %}Set up your company{% endblock %}
+{% block content %}<div class="head"><h1>Set up {{ tenant.name }}</h1></div>
+<section class="panel"><h2>1. Choose how you work</h2><p>You can change this later. Records are never deleted when a module is switched off.</p><div class="actions">{% for k, p in presets.items() %}<a class="btn btn-quiet" href="{{ url_for('settings.company', preset=k) }}#preset">{{ p.label }}{% if tenant.preset == k %} (current){% endif %}</a>{% endfor %}</div></section>
+<section class="panel"><h2>2. Get ready</h2><table class="list">{% for label, ok, ep in steps %}<tr><td>{{ ui.badge('Done', 'good') if ok else ui.badge('To do', 'warn') }} {{ label }}</td><td class="num">{% if not ok %}<a href="{{ url_for(ep) }}">Open</a>{% endif %}</td></tr>{% endfor %}</table></section>
+<section class="panel"><h2>3. Start</h2><p>You can start now and finish the rest later.</p>{% call ui.form('finish', url_for('settings.setup_done'), 'Start using Telite') %}{% endcall %}</section>{% endblock %}

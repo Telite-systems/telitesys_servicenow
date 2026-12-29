@@ -1,0 +1,4 @@
+{% extends "plain.html" %}{% block title %}Sign in{% endblock %}
+{% block content %}<div class="panel"><h1>Sign in</h1><div class="mt">
+{% call ui.form('login', url_for('auth.login_post'), 'Sign in') %}<div class="fields">{{ ui.field('email', 'Email', 'email', required=True, full=True, attrs={'autocomplete': 'username', 'autofocus': ''}) }}{{ ui.field('password', 'Password', 'password', required=True, full=True, attrs={'autocomplete': 'current-password'}) }}</div>{% endcall %}</div>
+<p class="mt"><a href="{{ url_for('auth.forgot') }}">Forgot your password?</a></p></div>{% endblock %}

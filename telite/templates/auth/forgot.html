@@ -1,0 +1,3 @@
+{% extends "plain.html" %}{% block title %}Reset password{% endblock %}
+{% block content %}<div class="panel"><h1>Reset your password</h1><div class="mt">{% call ui.form('forgot', url_for('auth.forgot_post'), 'Send reset link') %}<div class="fields">{{ ui.field('email', 'Email', 'email', required=True, full=True) }}</div>{% endcall %}</div>
+<p class="mt"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p></div>{% endblock %}

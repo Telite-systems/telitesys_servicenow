@@ -1,0 +1,2 @@
+{% extends "plain.html" %}{% block title %}New password{% endblock %}
+{% block content %}<div class="panel"><h1>Choose a new password</h1><div class="mt">{% call ui.form('reset', url_for('auth.reset_post', token=token), 'Save password') %}<div class="fields">{{ ui.field('password', 'New password', 'password', required=True, full=True, hint='At least 10 characters.', attrs={'autocomplete': 'new-password', 'minlength': 10}) }}</div>{% endcall %}</div></div>{% endblock %}
