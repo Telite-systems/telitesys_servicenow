@@ -29,6 +29,8 @@ folder="$(label project.working_dir)"; project="$(label project)"; service="$(la
 [[ -d "$folder" && -n "$service" ]] || die "$container was not started with Docker Compose."
 override="$folder/docker-compose.override.yml"; mark="# Made by Telite share-ports.sh"
 mapfile -t base < <(label project.config_files | tr ',' '\n' | grep -vxF "$override" | grep -v 'telite-pin.yml$' | sed 's/^/-f\n/')
+# The other app may have been started with its own settings files instead of .env.
+while IFS= read -r f; do [[ -f "$f" ]] && base+=(--env-file "$f"); done < <(label project.environment_file | tr ',' '\n')
 image="$(docker inspect -f '{{.Config.Image}}' "$container")"
 pin="$(mktemp --suffix .telite-pin.yml)"; trap 'rm -f "${pin:?}"' EXIT
 printf 'services:\n  %s:\n    image: %s\n' "$service" "$image" > "$pin"
@@ -57,7 +59,6 @@ mine=""; [[ -f "$override" ]] && { grep -qF "$mark" "$override" && mine=1 || die
 # Compose can recreate the container exactly as it is now only if it sees the same setup now as when it was started.
 running="$(label config-hash)"
 same() { [[ "$( { if [[ -n "$mine" ]]; then ours config --hash "$service"; else theirs config --hash "$service"; fi; } 2>/dev/null | awk '{print $2}')" == "$running" ]]; }
-if ! same; then extra=(-f "$pin"); same || die "The setup in $folder is not the one $container was started with. Recreating it could change the other app, so nothing was changed."; fi
 before="$(code "$first" /)"
 [[ "$before" =~ ^[23] ]] || die "$first does not answer now (got $before). Nothing was changed."
 docker exec "$container" sh -c 'nginx -v' >/dev/null 2>&1 || die "$container does not run nginx."
@@ -67,6 +68,20 @@ address="$(getent ahostsv4 "$domain" | awk 'NR == 1 {print $1}' || true)"
 if [[ -z "$address" ]]; then say "$domain has no address yet. Add the A record first."; [[ "$step" == plan ]] || exit 1
 elif ! hostname -I | tr ' ' '\n' | grep -qxF "$address"; then say "$domain points to $address, which is not this server."; [[ "$step" == plan ]] || exit 1
 else say "$domain points to this server."; fi
+if ! same; then
+  extra=(-f "$pin")
+  if ! same; then
+    # The fingerprint also differs when Docker Compose itself was updated since. Then compare setting by setting.
+    look="$(mktemp -d)"; trap 'rm -rf "${pin:?}" "${look:?}"' EXIT
+    if [[ -n "$mine" ]]; then ours config --format json; else theirs config --format json; fi > "$look/config" || die "The setup in $folder cannot be read. Nothing was changed."
+    docker inspect "$container" > "$look/container"; docker image inspect "$(docker inspect -f '{{.Image}}' "$container")" > "$look/image"
+    say "The fingerprint of $folder differs. $container was started by Docker Compose $(label version); now it is $(docker compose version --short)."
+    say "Started $(docker inspect -f '{{.Created}}' "$container"); files changed: $(cd "$folder" && stat -c '%n %y' docker-compose.yml .env 2>/dev/null | cut -d. -f1-2 | tr '\n' ';')"
+    python3 -I scripts/compose_compare.py "$look/config" "$look/container" "$look/image" "$service" >&2 ||
+      die "Recreating $container could change the other app, so nothing was changed."
+    say "Every setting is the same."
+  fi
+fi
 if [[ "$step" == plan ]]; then
   say "Plan: mount $gateway into $container (one restart, a few seconds), get a certificate for $domain, and pass that address to Telite. Nothing was changed."; exit 0
 fi
