@@ -69,7 +69,9 @@ services:
 
   web:
     <<: *app
-    networks: [private, edge]
+    networks:
+      private: {}
+      edge: {aliases: [telite-web]}  # unique, because another app on a shared network may also have a "web"
     mem_limit: 1200m
 
   worker:
@@ -90,7 +92,7 @@ services:
   proxy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     healthcheck:
-      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 443 || nc -z 127.0.0.1 80"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -98,6 +100,7 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
       TLS_LINE: ${TLS_LINE:-}
+      TRUST_LINE: ${TRUST_LINE:-}
       ACME_EMAIL: ${ACME_EMAIL:-nobody@example.com}
     ports:
       - "${HTTPS_BIND:-443}:443"
@@ -106,6 +109,7 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
     networks: [edge, public]
+    labels: {telite.caddyfile: "${CADDYFILE_SUM:-}"}
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]

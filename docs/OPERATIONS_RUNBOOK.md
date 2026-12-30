@@ -30,7 +30,32 @@ All in `.deploy/NAME.env`, explained in `.env.example`. Start with bad settings 
 | `APP_PASSWORD`, `OWNER_PASSWORD` | `ALTER ROLE telite_app PASSWORD '...'` (or `telite_owner`) in the database, the same value in the file, then restart |
 | `FIELD_ENCRYPTION_KEY` | Not supported yet without resetting everybody's sign-in codes |
 
+## Next to another app on one server
+
+`scripts/install-server.sh` installs an empty Telite on a server that already runs something else. It runs on the server, in a copy of this repository. It has its own containers, database and volumes, listens only on `127.0.0.1`, and does not touch the other app or its web server.
+
+```bash
+scripts/install-server.sh --domain service.example.com         # checks only
+scripts/install-server.sh --domain service.example.com --go
+```
+
+It writes a site file for nginx to `.deploy/`. Copy it to `/etc/nginx/sites-available/`, link it, run `nginx -t`, reload, and get the certificate with `certbot --nginx -d service.example.com`. Then `scripts/smoke-test.sh https://service.example.com`.
+
+**When the other app's nginx runs in a container** that owns ports 80 and 443, add `--join` with that container's network, and use `share-ports.sh` in place of the site file:
+
+```bash
+scripts/install-server.sh --domain service.example.com --join otherapp_edge --go
+scripts/share-ports.sh --container otherapp-web-1 --domain service.example.com --email you@example.com        # checks only
+scripts/share-ports.sh --container otherapp-web-1 --domain service.example.com --email you@example.com --go
+```
+
+It adds one `docker-compose.override.yml` to the other app and restarts its web container once. If that app does not answer as before, the change is taken back. `--fix-renewal` repairs the other app's certificate renewal, `--undo` removes everything again. It expects nginx on ports 8080 and 8443 inside the container.
+
+Update: `git pull`, then the same command with `--go`. It backs up first. Go back: `TARGET=live bash scripts/on-server.sh back`. All other commands here need `TARGET=live`.
+
 ## First operator
+
+On a server, `TARGET=live scripts/create-operator.sh you@example.com "Your Name"` puts a random password in a private file. To choose the password yourself:
 
 ```bash
 . scripts/lib.sh
@@ -38,7 +63,7 @@ MIGRATION_DATABASE_URL="postgresql://telite_owner:$(setting OWNER_PASSWORD)@db:5
   dc run --rm --no-deps -e MIGRATION_DATABASE_URL --entrypoint flask worker --app wsgi create-operator --email you@example.com --name "Your Name"
 ```
 
-It asks for a password. Then sign in, turn on sign-in codes, and open `/platform/`.
+Then sign in, turn on sign-in codes, and open `/platform/`.
 
 ## Backup
 
