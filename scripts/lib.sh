@@ -55,7 +55,8 @@ dc() {
   [[ "$(setting DELIVERY_MODE)" == smtp ]] && files+=(-f compose.smtp.yaml)
   [[ -n "$(setting NEIGHBOUR_NETWORK)" ]] && files+=(-f compose.neighbour.yaml)
   [[ -n "${COMPOSE_EXTRA:-}" ]] && files+=(-f "$COMPOSE_EXTRA")
-  docker compose --env-file "$ENV_FILE" "${files[@]}" "$@"
+  # The proxy reads its settings file only when it starts, so a changed file has to replace the container.
+  CADDYFILE_SUM="$(sha256sum deploy/Caddyfile | cut -c1-12)" docker compose --env-file "$ENV_FILE" "${files[@]}" "$@"
 }
 sql() { dc exec -T db psql -qAtX -v ON_ERROR_STOP=1 -U postgres -d "${DB:-telite}" "$@"; }
 
