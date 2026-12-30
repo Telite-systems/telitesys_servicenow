@@ -14,7 +14,7 @@ docker inspect -f '{{range $n, $v := .NetworkSettings.Networks}}network {{$n}} {
 part "Compose"
 echo "folder: $(label project.working_dir)"; echo "files:  $(label project.config_files)"
 part "Program"
-docker top "$c" -eo comm,args 2>/dev/null | awk 'NR > 1' | cut -c1-120 | sort -u
+docker top "$c" -eo pid,args 2>/dev/null | awk 'NR > 1 {$1 = ""; print}' | cut -c1-120 | sort -u
 part "Routing"
 if docker exec "$c" sh -c 'command -v nginx' >/dev/null 2>&1; then
   docker exec "$c" nginx -T 2>/dev/null | grep -E '^# configuration file|^[[:space:]]*(server|location|listen|server_name|return|proxy_pass|include|root|ssl_certificate|set_real_ip_from|real_ip_header|limit_req|limit_req_zone|allow|deny)[[:space:]]' | hide
