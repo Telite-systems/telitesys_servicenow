@@ -27,7 +27,7 @@
 		-Server
 	}
 	# X-Forwarded-* sent by a visitor is ignored. Only behind another web server on the same machine (TRUST_LINE) is it read.
-	reverse_proxy web:8000 {
+	reverse_proxy telite-web:8000 {
 		header_up X-Forwarded-For {client_ip}
 		health_uri /health/live
 		health_interval 2s

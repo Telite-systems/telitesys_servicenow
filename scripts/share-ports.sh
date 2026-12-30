@@ -38,12 +38,12 @@ ours() { theirs -f "$override" "$@"; }
 code() { curl -sk -o /dev/null -m 10 -w '%{http_code}' --noproxy '*' --resolve "$1:443:127.0.0.1" "https://$1$2" || true; }
 reload() { docker exec "$container" nginx -t -q && docker exec "$container" nginx -s reload; }
 
-# The names on the certificate in use tell which address the other app has.
-served="$(echo | openssl s_client -connect 127.0.0.1:443 2>/dev/null | openssl x509 2>/dev/null || true)"
+# The other certificate on this server tells which address the other app has.
+first="$(find /etc/letsencrypt/live -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | grep -vxF "$domain" || true)"
+[[ "$first" =~ ^[a-z0-9.-]+$ ]] || die "Cannot tell which address the other app uses: expected one other name in /etc/letsencrypt/live."
+served="$(echo | openssl s_client -connect 127.0.0.1:443 -servername "$first" 2>/dev/null | openssl x509 2>/dev/null || true)"
 main="$(openssl x509 -noout -ext subjectAltName <<<"$served" 2>/dev/null | grep -o 'DNS:[^, ]*' | cut -d: -f2 | tr '\n' ' ' | sed 's/ $//' || true)"
-if [[ -z "$main" ]]; then main="$(find /etc/letsencrypt/live -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | grep -vxF "$domain" | head -1 || true)"; fi
-[[ "$main" =~ ^[a-z0-9.*\ -]+$ ]] || die "Cannot tell which address the other app uses."
-first="${main%% *}"
+[[ " $main " == *" $first "* && "$main" =~ ^[a-z0-9.\ -]+$ ]] || die "The certificate in use is not the one for $first. Nothing was changed."
 
 if [[ "$step" == undo ]]; then
   [[ -f "$override" ]] && grep -qF "$mark" "$override" || die "There is nothing to undo."
