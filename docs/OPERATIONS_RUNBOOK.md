@@ -41,6 +41,16 @@ scripts/install-server.sh --domain service.example.com --go
 
 It writes a site file for nginx to `.deploy/`. Copy it to `/etc/nginx/sites-available/`, link it, run `nginx -t`, reload, and get the certificate with `certbot --nginx -d service.example.com`. Then `scripts/smoke-test.sh https://service.example.com`.
 
+**When the other app's nginx runs in a container** that owns ports 80 and 443, add `--join` with that container's network, and use `share-ports.sh` in place of the site file:
+
+```bash
+scripts/install-server.sh --domain service.example.com --join otherapp_edge --go
+scripts/share-ports.sh --container otherapp-web-1 --domain service.example.com --email you@example.com        # checks only
+scripts/share-ports.sh --container otherapp-web-1 --domain service.example.com --email you@example.com --go
+```
+
+It adds one `docker-compose.override.yml` to the other app and restarts its web container once. If that app does not answer as before, the change is taken back. `--fix-renewal` repairs the other app's certificate renewal, `--undo` removes everything again. It expects nginx on ports 8080 and 8443 inside the container.
+
 Update: `git pull`, then the same command with `--go`. It backs up first. Go back: `TARGET=live bash scripts/on-server.sh back`. All other commands here need `TARGET=live`.
 
 ## First operator

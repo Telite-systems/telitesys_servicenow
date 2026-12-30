@@ -49,7 +49,8 @@ if [[ "$step" == undo ]]; then
   [[ -f "$override" ]] && grep -qF "$mark" "$override" || die "There is nothing to undo."
   if ! theirs config --hash "$service" >/dev/null; then die "The other app's setup cannot be read."; fi
   extra=(-f "$pin"); rm "${override:?}"; theirs up -d --no-deps --no-build "$service"
-  say "Taken back. $first answers $(code "$first" /). The folder $gateway can be deleted now."; exit 0
+  for _ in $(seq 20); do [[ "$(code "$first" /)" == [23]* ]] && break; sleep 1; done
+  say "Taken back. $first answers $(code "$first" /). If you used --fix-renewal, its certificate needs another way to renew again."; exit 0
 fi
 
 mine=""; [[ -f "$override" ]] && { grep -qF "$mark" "$override" && mine=1 || die "$override exists already and is not from this script. Nothing was changed."; }
@@ -97,7 +98,7 @@ EOF
   chmod 644 "$gateway"/*.conf "$gateway/include"
   if [[ -z "$mine" ]]; then
     printf '%s\nservices:\n  %s:\n    volumes:\n      - %s:/etc/nginx/telite:ro\n      - %s/include:/etc/nginx/conf.d/zz-telite.conf:ro\n' "$mark" "$service" "$gateway" "$gateway" > "$override"
-    back() { say "Taking the change back."; rm -f "${override:?}"; theirs up -d --no-deps --no-build "$service"; say "$first answers $(code "$first" /)."; }
+    back() { say "Taking the change back."; rm -f "${override:?}"; theirs up -d --no-deps --no-build "$service"; sleep 5; say "$first answers $(code "$first" /)."; }
     # A trial container with the same image, settings and files checks the configuration before anything is touched.
     if ! ours run --rm --no-deps -T "$service" nginx -t < /dev/null; then rm -f "${override:?}"; die "nginx does not accept the change. Nothing was changed."; fi
     ours up -d --no-deps --no-build "$service" || { back; die "The other app did not start."; }
