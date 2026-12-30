@@ -1,0 +1,35 @@
+{% extends "_page.html" %}{% import "_ui.html" as ui with context %}
+{% block body %}
+{% if me.support %}<div class="banner support" role="status">Support access for {{ tenant.name }}. Read-only until {{ me.support.expires_at | when }}. Reason: {{ me.support.reason }}</div>{% endif %}
+{% if not tenant.writable %}<div class="banner locked" role="status">This account is {{ tenant.status }}. You can view and export records, but not change them.</div>
+{% elif tenant.deletion_requested_at and can('settings.manage') %}<div class="banner locked" role="status">Account deletion was requested on {{ tenant.deletion_requested_at | when('date') }}. Nothing has been deleted.</div>{% endif %}
+{% set items = nav() %}
+<div class="shell">
+  <nav class="side" aria-label="Main">
+    <a class="company" href="{{ url_for('main.today') }}">{{ tenant.name }}</a>
+    {% for key, endpoint, areas in items %}<a class="item" href="{{ url_for(endpoint) }}"{% if area() in areas %} aria-current="page"{% endif %}>{{ t(key) }}</a>
+    {% endfor %}
+    <div class="foot"><a class="item" href="{{ url_for('auth.companies') }}">Change company</a></div>
+  </nav>
+  <div>
+    <header class="top">
+      <span class="menu-name">{{ tenant.name }}</span>
+      <form action="{{ url_for('main.search') }}" role="search"><label class="visually-hidden" for="q-all">Search jobs, customers and serial numbers</label>
+        <input class="form-control" id="q-all" name="q" type="search" placeholder="Search job, customer, serial" value="{{ request.args.get('q', '') if request.endpoint == 'main.search' }}"></form>
+      <div class="who">
+        {% set n = unread_count() %}<a class="btn btn-quiet" href="{{ url_for('main.notifications') }}">{{ t('notifications') }}{% if n %} <span class="badge-s bad ms-1">{{ n }}</span>{% endif %}</a>
+        <div class="dropdown"><button class="btn btn-quiet dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ me.name.split(' ')[0] }}</button>
+          <div class="dropdown-menu dropdown-menu-end p-2"><div class="px-2 pb-1 muted small">{{ me.name }}</div><a class="dropdown-item py-2" href="{{ url_for('auth.profile') }}">{{ t('profile') }}</a><a class="dropdown-item py-2" href="{{ url_for('auth.companies') }}">Change company</a>
+          <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="dropdown-item py-2">{{ t('sign_out') }}</button></form></div></div>
+      </div>
+    </header>
+    <main id="main">{% include "_flash.html" %}{% block content %}{% endblock %}</main>
+  </div>
+  <nav class="bottom" aria-label="Main, phone">
+    {% for key, endpoint, areas in items[:4] %}<a href="{{ url_for(endpoint) }}"{% if area() in areas %} aria-current="page"{% endif %}>{{ t(key) }}</a>{% endfor %}
+    {% if items | length > 4 %}<button type="button" data-bs-toggle="offcanvas" data-bs-target="#more" aria-controls="more">{{ t('more') }}</button>{% endif %}
+  </nav>
+</div>
+<div class="offcanvas offcanvas-bottom h-auto" tabindex="-1" id="more" aria-labelledby="more-t"><div class="offcanvas-header"><h2 class="mb-0" id="more-t">{{ t('more') }}</h2><button type="button" class="btn btn-quiet" data-bs-dismiss="offcanvas">Close</button></div>
+  <div class="offcanvas-body actions">{% for key, endpoint, areas in items[4:] %}<a class="btn btn-quiet" href="{{ url_for(endpoint) }}">{{ t(key) }}</a>{% endfor %}</div></div>
+{% endblock %}

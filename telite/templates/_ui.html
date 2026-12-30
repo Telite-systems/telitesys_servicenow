@@ -1,0 +1,128 @@
+{# Building blocks. Values are escaped by Jinja; nothing here builds HTML from strings. #}
+{% macro form(id, url, button, tone='primary', confirm=None, files=False, hidden={}, cls='') %}
+{{ enter_form(id) }}
+<form method="post" action="{{ url }}" id="{{ id }}" class="{{ cls }}"{% if files %} enctype="multipart/form-data"{% endif %}{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="_form" value="{{ id }}">
+  <input type="hidden" name="_idem" value="{{ fv('_idem') if form_failed() else idem() }}">
+  {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">
+  {% endfor %}
+  {% if form_failed() %}<div class="problem" role="alert" tabindex="-1">{{ g.form_error }}</div>{% endif %}
+  {{ caller() }}
+  {% if button %}<button type="submit" class="btn btn-{{ tone }}">{{ button }}</button>{% endif %}
+</form>
+{% endmacro %}
+
+{# A form behind a labelled fold, for actions that are not needed every time. #}
+{% macro fold(id, title, url, button, tone='primary', confirm=None, files=False, hidden={}, open=False) %}
+{% set body = caller %}
+{{ enter_form(id) }}
+<details class="do"{% if open or form_failed() %} open{% endif %}><summary>{{ title }}</summary><div class="body">
+{% call form(id, url, button, tone, confirm, files, hidden) %}{{ body() }}{% endcall %}
+</div></details>
+{% endmacro %}
+
+{% macro field(name, label, type='text', value='', required=False, hint=None, full=False, attrs={}) %}
+{% set fid = (g.current_form or 'f') ~ '-' ~ name %}
+<div class="{{ 'full' if full }}">
+  <label class="form-label" for="{{ fid }}">{{ label }}{% if not required and type != 'hidden' %} <span class="muted small">(optional)</span>{% endif %}</label>
+  <input class="form-control{% if type in ('number', 'money') %} num{% endif %}" id="{{ fid }}" name="{{ name }}" type="{{ 'text' if type == 'money' else type }}"{% if type == 'money' %} inputmode="decimal"{% endif %} value="{{ '' if type in ('password', 'file') else fv(name, value) }}"{% if required %} required{% endif %}{% if form_failed() and g.form_field == name %} aria-invalid="true"{% endif %}{% if hint %} aria-describedby="{{ fid }}-h"{% endif %}{% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}>
+  {% if hint %}<div class="hint" id="{{ fid }}-h">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro area(name, label, value='', required=False, hint=None, rows=3) %}
+{% set fid = (g.current_form or 'f') ~ '-' ~ name %}
+<div class="full">
+  <label class="form-label" for="{{ fid }}">{{ label }}{% if not required %} <span class="muted small">(optional)</span>{% endif %}</label>
+  <textarea class="form-control" id="{{ fid }}" name="{{ name }}" rows="{{ rows }}"{% if required %} required{% endif %}{% if hint %} aria-describedby="{{ fid }}-h"{% endif %}>{{ fv(name, value) }}</textarea>
+  {% if hint %}<div class="hint" id="{{ fid }}-h">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# options: (value, label) pairs #}
+{% macro select(name, label, options, value='', blank=None, required=False, hint=None, submit=False) %}
+{% set fid = (g.current_form or 'f') ~ '-' ~ name %}
+{% set chosen = fv(name, value) | string %}
+<div>
+  <label class="form-label" for="{{ fid }}">{{ label }}</label>
+  <select class="form-select" id="{{ fid }}" name="{{ name }}"{% if required %} required{% endif %}{% if submit %} data-submit-on-change{% endif %}>
+    {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+    {% for v, l in options %}<option value="{{ v }}"{% if v | string == chosen %} selected{% endif %}>{{ l }}</option>
+    {% endfor %}
+  </select>
+  {% if hint %}<div class="hint">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro check(name, label, checked=False, value='1', many=False) %}
+{% set fid = (g.current_form or 'f') ~ '-' ~ name ~ '-' ~ (value | string | replace(' ', '_')) %}
+<div class="form-check">
+  <input class="form-check-input" type="checkbox" id="{{ fid }}" name="{{ name }}" value="{{ value }}"{% if (form_failed() and value | string in fvl(name)) or (not form_failed() and checked) %} checked{% endif %}>
+  <label class="form-check-label" for="{{ fid }}">{{ label }}</label>
+</div>
+{% endmacro %}
+
+{% macro branch_select(branches, value='', name='branch_id', label='Branch') %}
+{% if branches | length == 1 %}<input type="hidden" name="{{ name }}" value="{{ branches[0].id }}">
+{% else %}{{ select(name, label, options(branches), value, blank='Choose a branch', required=True) }}{% endif %}
+{% endmacro %}
+
+{% set tones = {'received': 'info', 'diagnosis': 'info', 'awaiting_approval': 'warn', 'repair': 'accent', 'waiting_parts': 'warn', 'waiting_customer': 'warn', 'outsourced': 'warn', 'qc': 'info', 'unrepaired': 'bad', 'ready': 'good', 'delivered': ''} %}
+{% macro state(job) %}<span class="badge-s {{ tones[job.state] }}">{{ job_label(job.state) }}</span>{% endmacro %}
+{% macro badge(text, tone='') %}<span class="badge-s {{ tone }}">{{ text }}</span>{% endmacro %}
+{% macro pay(m) %}{% if m %}{% set names = {'no_charge': ('No charge', ''), 'credit': ('Overpaid', 'info'), 'paid': ('Paid', 'good'), 'partial': ('Part paid', 'warn'), 'unpaid': ('Not paid', 'bad')} %}<span class="badge-s {{ names[m.badge][1] }}">{{ names[m.badge][0] }}</span>{% endif %}{% endmacro %}
+{% macro due(job) %}{% if job.promised_at %}{% if job.state not in ('ready', 'delivered') and job.promised_at < now() %}<span class="badge-s bad">Overdue</span> {% endif %}{{ job.promised_at | when }}{% else %}—{% endif %}{% endmacro %}
+{% macro priority(p) %}{% if p in ('high', 'urgent') %}<span class="badge-s bad">{{ p | title }}</span>{% endif %}{% endmacro %}
+
+{% macro empty(text, url=None, label=None) %}<div class="empty"><p>{{ text }}</p>{% if url %}<a class="btn btn-primary" href="{{ url }}">{{ label }}</a>{% endif %}</div>{% endmacro %}
+
+{% macro pager(page) %}{% if page.has_prev or page.has_next %}<nav class="pager" aria-label="Pages">
+  {% if page.has_prev %}<a class="btn btn-quiet" href="{{ paged(page.page - 1) }}">Previous</a>{% else %}<span></span>{% endif %}
+  <span class="muted">Page {{ page.page }}</span>
+  {% if page.has_next %}<a class="btn btn-quiet" href="{{ paged(page.page + 1) }}">Next</a>{% else %}<span></span>{% endif %}
+</nav>{% endif %}{% endmacro %}
+
+{% macro job_table(jobs, money={}) %}
+<table class="list cards"><thead><tr><th>Job</th><th>Device</th><th>Status</th><th>Promised</th><th>Technician</th>{% if money %}<th class="num">Balance</th>{% endif %}</tr></thead><tbody>
+{% for j in jobs %}<tr>
+  <td class="title"><a class="row-link" href="{{ url_for('service.job', job_id=j.id) }}">{{ j.number }}</a> {{ priority(j.priority) }}<br><span class="muted">{{ j.customer.name }}</span></td>
+  <td data-l="Device">{{ j.asset.label }}</td>
+  <td data-l="Status">{{ state(j) }}</td>
+  <td data-l="Promised">{{ due(j) }}</td>
+  <td data-l="Technician">{{ j.technician.name if j.technician else 'Not assigned' }}</td>
+  {% if money %}<td data-l="Balance" class="num">{% if j.id in money %}{{ money[j.id].due | money }} {{ pay(money[j.id]) }}{% endif %}</td>{% endif %}
+</tr>{% endfor %}
+</tbody></table>
+{% endmacro %}
+
+{% macro customer_picker(q, matches, base, hint='Search by name or phone') %}
+<form method="get" action="{{ base }}" class="filters" role="search">
+  <div class="grow"><label class="form-label" for="pick">Find the customer</label><input class="form-control" id="pick" name="q" value="{{ q }}" placeholder="{{ hint }}" required></div>
+  <button class="btn btn-primary">Search</button>
+</form>
+{% if q %}{% if matches %}<table class="list"><tbody>{% for c in matches %}<tr><td><b>{{ c.name }}</b>{% if can('customers.contact') and c.phone %}<br><span class="muted">{{ c.phone }}</span>{% endif %}</td><td class="num"><a class="btn btn-quiet" href="{{ base }}?customer_id={{ c.id }}">Choose</a></td></tr>{% endfor %}</tbody></table>
+{% else %}<p class="muted">No customer matches “{{ q }}”.</p>{% endif %}{% endif %}
+{% endmacro %}
+
+{# A stock item chooser for one line of a form. data-price fills the price box. #}
+{% macro item_select(name, items, label='Item', value='', fill=False, blank='Choose an item', cost=False) %}
+{% set fid = (g.current_form or 'f') ~ '-' ~ name %}
+<div><label class="visually-hidden" for="{{ fid }}">{{ label }}</label>
+<select class="form-select" id="{{ fid }}" name="{{ name }}"{% if fill %} data-fill{% endif %}><option value="">{{ blank }}</option>
+{% for i in items %}<option value="{{ i.id }}"{% if fill and i.sale_price is not none %} data-price="{{ i.sale_price }}"{% endif %}{% if fv(name, value) | string == i.id | string %} selected{% endif %}>{{ i.name }} ({{ i.sku }})</option>
+{% endfor %}</select></div>
+{% endmacro %}
+
+{% macro cell(name, label, value='', attrs={}) %}{% set fid = (g.current_form or 'f') ~ '-' ~ name %}<div><label class="visually-hidden" for="{{ fid }}">{{ label }}</label><input class="form-control" id="{{ fid }}" name="{{ name }}" placeholder="{{ label }}" value="{{ fv(name, value) }}"{% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}></div>{% endmacro %}
+{% macro cell_select(name, label, options, value='') %}{% set fid = (g.current_form or 'f') ~ '-' ~ name %}<div><label class="visually-hidden" for="{{ fid }}">{{ label }}</label><select class="form-select" id="{{ fid }}" name="{{ name }}">{% for v, l in options %}<option value="{{ v }}"{% if fv(name, value) | string == v | string %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>{% endmacro %}
+
+{% macro stock_lines(items, n=12, shown=2, cost=None, serials=False, id='lines') %}
+<div id="{{ id }}">{% for i in range(n) %}<div class="line-row items" data-line{% if i >= shown and not fv('item_%d' % i) %} hidden{% endif %}>
+{{ item_select('item_%d' % i, items, 'Item %d' % (i + 1)) }}{{ cell('qty_%d' % i, 'Quantity', attrs={'inputmode': 'decimal'}) }}{% if cost %}{{ cell('cost_%d' % i, cost, attrs={'inputmode': 'decimal'}) }}{% endif %}{% if serials %}{{ cell('serials_%d' % i, 'Serial numbers') }}{% endif %}
+</div>{% endfor %}</div><p><button type="button" class="btn btn-quiet" data-more="{{ id }}">Add line</button></p>
+{% endmacro %}
+
+{% macro methods(name='method', value='cash', label='Payment method') %}{{ select(name, label, [('cash', 'Cash'), ('upi', 'UPI'), ('card', 'Card'), ('bank', 'Bank transfer'), ('other', 'Other')], value) }}{% endmacro %}
+{% macro confirmed_by(link=True) %}{{ select('method', 'How they confirmed', [('in_person', 'In person'), ('phone', 'Phone call'), ('whatsapp', 'WhatsApp message'), ('email', 'Email')], 'in_person') }}{% endmacro %}
+{% macro staff_select(name, label, staff, value='', blank='Not assigned') %}{{ select(name, label, options(staff), value, blank=blank) }}{% endmacro %}

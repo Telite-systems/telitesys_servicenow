@@ -1,0 +1,3 @@
+{% extends "app.html" %}{% block title %}Notifications{% endblock %}
+{% block content %}<div class="head"><h1>Notifications</h1>{% if notes and me.membership_id and not me.support %}{% call ui.form('read', url_for('main.notifications_read'), 'Mark all as read', 'quiet') %}{% endcall %}{% endif %}</div>
+<div class="panel">{% if notes %}<table class="list"><tbody>{% for n in notes %}{% set href = resolve_link(n.link) %}<tr><td>{% if not n.read_at %}{{ ui.badge('New', 'info') }} {% endif %}{% if href %}<a class="row-link" href="{{ href }}">{{ n.body }}</a>{% else %}{{ n.body }}{% endif %}<br><span class="muted small">{{ n.created_at | when }}</span></td></tr>{% endfor %}</tbody></table>{% else %}{{ ui.empty('No notifications.') }}{% endif %}</div>{% endblock %}

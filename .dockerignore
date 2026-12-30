@@ -1,0 +1,8 @@
+*
+!wsgi.py
+!gunicorn.conf.py
+!requirements.txt
+!migrations
+!telite
+**/__pycache__
+**/*.pyc

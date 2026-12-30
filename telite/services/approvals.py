@@ -1,0 +1,66 @@
+"""One approval inbox. A request stores what to do; approving it does it once."""
+
+from .. import audit
+from ..context import actor
+from ..errors import Conflict, DomainError, Forbidden
+from ..models import Approval
+from ..settings_schema import value
+from ..util import add, clean, get, utcnow
+from . import notify
+
+HANDLERS = {}
+
+
+def handler(kind):
+    def wrap(fn):
+        HANDLERS[kind] = fn
+        return fn
+
+    return wrap
+
+
+def can_self_approve(branch_id):
+    me = actor()
+    return me.system or (me.can("approvals.decide", [branch_id]) and not value(me.tenant, "separation_of_duties"))
+
+
+def submit(kind, entity, *, branch_id, amount, summary, payload, reason, over_limit):
+    """Run now when within limits, or when the person may approve it. Otherwise wait.
+
+    Returns (approval or None, done).
+    """
+    reason = clean(reason, "Reason", required=True, limit=500)
+    if not over_limit:
+        HANDLERS[kind](payload, reason, None)
+        return None, True
+    row = add(Approval(kind=kind, entity_type=entity.__tablename__, entity_id=entity.id, branch_id=branch_id, amount=amount,
+                       summary=summary[:300], payload=payload, reason=reason, requested_by=actor().membership_id))
+    if can_self_approve(branch_id):
+        row.status, row.decided_by, row.decided_at = "approved", actor().membership_id, utcnow()
+        HANDLERS[kind](payload, reason, row)
+        audit.record("approval.self_approved", row, reason=reason, branch_id=branch_id, after={"summary": row.summary})
+        return row, True
+    audit.record("approval.requested", row, reason=reason, branch_id=branch_id, after={"summary": row.summary})
+    notify.tell_holders("approvals.decide", branch_id, "approval", f"Approval needed: {row.summary}",
+                        link="approvals", dedupe=f"approval:{row.id}")
+    return row, False
+
+
+def decide(approval_id, approve, note=None):
+    me = actor()
+    row = get(Approval, approval_id, lock=True, label="Request")
+    me.require("approvals.decide", [row.branch_id])
+    if row.status != "pending":
+        raise Conflict("This request was already answered.")
+    if value(me.tenant, "separation_of_duties") and row.requested_by == me.membership_id:
+        raise Forbidden("Someone else has to approve your own request.")
+    note = clean(note, "Note", limit=500)
+    if not approve and not note:
+        raise DomainError("Say why you are rejecting this.")
+    row.status = "approved" if approve else "rejected"
+    row.decided_by, row.decided_at, row.decision_note = me.membership_id, utcnow(), note
+    if approve:
+        HANDLERS[row.kind](row.payload, row.reason, row)
+    audit.record(f"approval.{row.status}", row, reason=note, branch_id=row.branch_id, after={"summary": row.summary})
+    notify.tell(row.requested_by, "approval_result", f"{row.status.title()}: {row.summary}", link="approvals")
+    return row

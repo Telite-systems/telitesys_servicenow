@@ -1,0 +1,8 @@
+{% extends "plain.html" %}{% block title %}Your profile{% endblock %}{% block width %}wide{% endblock %}
+{% block content %}<div class="head"><h1>Your profile</h1><a class="btn btn-quiet" href="{{ url_for('auth.companies') }}">Back to your companies</a></div>
+<div class="panel"><dl class="facts"><dt>Name</dt><dd>{{ current_user.name }}</dd><dt>Email</dt><dd>{{ current_user.email }}</dd></dl></div>
+<div class="panel"><h2>Change password</h2>{% call ui.form('pw', url_for('auth.profile_password'), 'Change password') %}<div class="fields">{{ ui.field('current', 'Current password', 'password', required=True, attrs={'autocomplete': 'current-password'}) }}{{ ui.field('password', 'New password', 'password', required=True, hint='At least 10 characters.', attrs={'autocomplete': 'new-password', 'minlength': 10}) }}</div>{% endcall %}</div>
+<div class="panel"><h2>Sign-in codes</h2>
+{% if current_user.mfa_secret %}<p>Codes are on. You need your authenticator app to sign in.</p>{% call ui.form('mfa-off', url_for('auth.profile_mfa'), 'Turn off', 'quiet', hidden={'off': 1}) %}<div class="fields">{{ ui.field('password', 'Password', 'password', required=True) }}</div>{% endcall %}
+{% else %}<p>Add a second step with an authenticator app. We recommend this for owners.</p><img src="data:image/png;base64,{{ qr }}" alt="QR code to scan with an authenticator app" width="190" height="190"><p class="small muted">Cannot scan? Type this key: <span class="secret">{{ secret }}</span></p>
+{% call ui.form('mfa-on', url_for('auth.profile_mfa'), 'Turn on') %}<div class="fields">{{ ui.field('code', 'Code from the app', required=True, attrs={'inputmode': 'numeric', 'autocomplete': 'one-time-code'}) }}</div>{% endcall %}{% endif %}</div>{% endblock %}

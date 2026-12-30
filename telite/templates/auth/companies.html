@@ -1,0 +1,6 @@
+{% extends "plain.html" %}{% block title %}Your companies{% endblock %}
+{% block content %}<div class="panel"><h1>Your companies</h1><div class="mt">
+{% for m, company in found %}<p><a class="btn btn-quiet w-100 justify-content-start" href="{{ url_for('main.today', slug=company.slug) }}">{{ company.name }}</a></p>
+{% else %}<p class="muted">You do not belong to an active company. Ask the owner to invite you.</p>{% endfor %}
+{% if current_user.is_operator %}<p><a class="btn btn-primary w-100" href="{{ url_for('platform.tenants') }}">Platform operator pages</a></p>{% endif %}
+<div class="actions mt"><a class="btn btn-quiet" href="{{ url_for('auth.profile') }}">Your profile</a><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-quiet">Sign out</button></form></div></div></div>{% endblock %}

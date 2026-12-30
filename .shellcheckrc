@@ -1,0 +1,2 @@
+# lib.sh is found at run time; "a && b || c" is used where b cannot fail.
+disable=SC1090,SC1091,SC2001,SC2015,SC2016,SC2153

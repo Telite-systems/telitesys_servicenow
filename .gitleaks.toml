@@ -1,0 +1,3 @@
+# The current files must hold no secrets. Old commits do hold some: see docs/BASELINE_REVIEW.md for what has to be changed.
+[extend]
+useDefault = true
