@@ -2,6 +2,10 @@
 {
 	admin off
 	email {$ACME_EMAIL:nobody@example.com}
+	servers {
+		{$TRUST_LINE}
+		trusted_proxies_strict
+	}
 	log default {
 		output stderr
 		format filter {
@@ -22,8 +26,9 @@
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
-	# Without trusted proxies Caddy replaces any X-Forwarded-* a visitor sends.
+	# X-Forwarded-* sent by a visitor is ignored. Only behind another web server on the same machine (TRUST_LINE) is it read.
 	reverse_proxy web:8000 {
+		header_up X-Forwarded-For {client_ip}
 		health_uri /health/live
 		health_interval 10s
 		health_headers {

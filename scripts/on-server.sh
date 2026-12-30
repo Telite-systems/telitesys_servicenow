@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Called over SSH by deploy-staging.sh and rollback-staging.sh.
+# Called by deploy-staging.sh and rollback-staging.sh over SSH, and by install-server.sh.
+# KIND is staging or production. SHARED_PORT puts it behind another web server of this machine.
 source "$(dirname "$0")/lib.sh"
 need docker openssl
 mkdir -p .deploy
@@ -9,9 +10,15 @@ schema() { sql -c 'SELECT version_num FROM alembic_version' < /dev/null 2>/dev/n
 case "${1:-}" in
   up)
     release="$2"
-    new_env staging "$3" 443 "$3" "${TLS_LINE:-}"
-    [[ "$(setting APP_ENV)" == staging ]] || die "This installation is not staging."
-    set_setting ACME_EMAIL "$ACME_EMAIL"
+    kind="${KIND:-staging}"
+    if [[ -n "${SHARED_PORT:-}" ]]; then new_env "$kind" "$3" 443 "http://$3" ""
+      set_setting HTTP_BIND "127.0.0.1:$SHARED_PORT"; set_setting HTTPS_BIND "127.0.0.1:$((SHARED_PORT + 1))"
+      set_setting TRUST_LINE "trusted_proxies static private_ranges"
+    else new_env "$kind" "$3" 443 "$3" "${TLS_LINE:-}"; fi
+    [[ "$(setting APP_ENV)" == "$kind" ]] || die "This installation is not $kind."
+    [[ "$(setting PUBLIC_BASE_URL)" == "https://$3" ]] || die "This installation belongs to $(setting PUBLIC_BASE_URL)."
+    [[ -z "${ACME_EMAIL:-}" ]] || set_setting ACME_EMAIL "$ACME_EMAIL"
+    [[ -z "${WEB_WORKERS:-}" ]] || set_setting WEB_WORKERS "$WEB_WORKERS"
     before="$(setting RELEASE)"
     if [[ -n "$before" ]] && dc ps --status running --services | grep -qx db; then scripts/backup.sh >/dev/null; fi
     set_setting RELEASE "$release"
