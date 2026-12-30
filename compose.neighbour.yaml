@@ -1,0 +1,12 @@
+# Added when the web server that owns ports 80 and 443 is another container on this machine:
+# Telite's proxy, and nothing else, joins that container's network under the name telite-proxy.
+services:
+  proxy:
+    networks:
+      edge: {}
+      public: {}
+      neighbour: {aliases: [telite-proxy]}
+networks:
+  neighbour:
+    external: true
+    name: ${NEIGHBOUR_NETWORK:?}

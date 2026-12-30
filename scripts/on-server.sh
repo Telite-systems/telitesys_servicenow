@@ -18,6 +18,7 @@ case "${1:-}" in
     [[ "$(setting APP_ENV)" == "$kind" ]] || die "This installation is not $kind."
     [[ "$(setting PUBLIC_BASE_URL)" == "https://$3" ]] || die "This installation belongs to $(setting PUBLIC_BASE_URL)."
     [[ -z "${ACME_EMAIL:-}" ]] || set_setting ACME_EMAIL "$ACME_EMAIL"
+    [[ -z "${NEIGHBOUR_NETWORK:-}" ]] || set_setting NEIGHBOUR_NETWORK "$NEIGHBOUR_NETWORK"
     [[ -z "${WEB_WORKERS:-}" ]] || set_setting WEB_WORKERS "$WEB_WORKERS"
     before="$(setting RELEASE)"
     if [[ -n "$before" ]] && dc ps --status running --services | grep -qx db; then scripts/backup.sh >/dev/null; fi

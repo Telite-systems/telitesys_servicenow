@@ -53,6 +53,7 @@ load_target() { [[ -f "$ENV_FILE" ]] || die "There is no installation called \"$
 dc() {
   local files=(-f compose.yaml)
   [[ "$(setting DELIVERY_MODE)" == smtp ]] && files+=(-f compose.smtp.yaml)
+  [[ -n "$(setting NEIGHBOUR_NETWORK)" ]] && files+=(-f compose.neighbour.yaml)
   [[ -n "${COMPOSE_EXTRA:-}" ]] && files+=(-f "$COMPOSE_EXTRA")
   docker compose --env-file "$ENV_FILE" "${files[@]}" "$@"
 }
