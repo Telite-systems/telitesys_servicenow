@@ -30,6 +30,7 @@ if [[ -n "$new" ]]; then
     ! (exec 3<> "/dev/tcp/127.0.0.1/$p") 2>/dev/null || problems+=("Port $p is already in use. Choose another with --port.")
   done
 fi
+[[ -n "$new" || "$(setting PUBLIC_BASE_URL)" == "https://$domain" ]] || problems+=("The installation \"$name\" belongs to $(setting PUBLIC_BASE_URL).")
 [[ "$disk_mb" -ge 5000 ]] || problems+=("Only $disk_mb MB of disk is free. 5000 MB is needed.")
 release="$(release_name)"
 [[ "$release" != *-dirty* ]] || problems+=("The source files were changed here. Install an exact commit.")
@@ -48,9 +49,15 @@ for p in "${problems[@]}"; do say "  PROBLEM     $p"; done
 build_image "$release"
 KIND=production SHARED_PORT="$port" WEB_WORKERS="$workers" bash scripts/on-server.sh up "$release" "$domain"
 python3 - "$port" "$domain" <<'EOF' || die "The app started, but does not answer on port $port."
-import sys, urllib.request
+import sys, time, urllib.request
 request = urllib.request.Request(f"http://127.0.0.1:{sys.argv[1]}/health/ready", headers={"Host": sys.argv[2], "X-Forwarded-Proto": "https"})
-sys.exit(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=20).status != 200)
+for _ in range(20):
+    try:
+        if urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=20).status == 200:
+            sys.exit(0)
+    except OSError:
+        time.sleep(1.5)
+sys.exit(1)
 EOF
 site=".deploy/nginx-$domain.conf"
 sed -e "s/DOMAIN/$domain/g" -e "s/PORT/$port/g" deploy/nginx-site.conf > "$site"; chmod 644 "$site"
